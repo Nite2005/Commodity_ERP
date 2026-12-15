@@ -72,7 +72,7 @@ export function ContractReport({ contract }: ContractReportProps) {
             <div className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-300">
               Physical Commodity Trading Contract
             </div>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">{companyName}</h1>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{companyName}</h1>
             <div className="mt-2 max-w-md text-sm leading-relaxed text-slate-300">
               {companyAddress && <p>{companyAddress}</p>}
               {companyGstin && (
