@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2, RefreshCw } from 'lucide-react'
+import { Plus, Pencil, RefreshCw, Landmark, PowerOff } from 'lucide-react'
 import { mastersApi, ApiClientError } from '../../api/client'
 import type { Company } from '../../types'
 import { useSelectedCompany } from '../../context/SelectedCompanyContext'
-import { Card, CardBody, CardHeader } from '../../components/Card'
+import { Card, CardBody } from '../../components/Card'
+import { PageHeader } from '../../components/PageHeader'
 import { Button } from '../../components/Button'
 import { DataTable } from '../../components/DataTable'
+import { TableSkeleton } from '../../components/Skeleton'
 import { Modal, FormField, inputClass, Alert } from '../../components/Modal'
 import { Badge } from '../../components/Badge'
 import { useActiveUser } from '../../context/UserContext'
+import { useConfirm } from '../../components/ConfirmDialog'
 
 const emptyForm = () => ({
   name: '',
@@ -23,6 +26,7 @@ const emptyForm = () => ({
 export function CompaniesPage() {
   const { refresh: refreshSelected } = useSelectedCompany()
   const { isAdmin } = useActiveUser()
+  const confirm = useConfirm()
   const [rows, setRows] = useState<Company[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -102,7 +106,14 @@ export function CompaniesPage() {
   }
 
   const remove = async (id: string) => {
-    if (!confirm('Deactivate this company?')) return
+    const ok = await confirm({
+      title: 'Deactivate company?',
+      message: 'This company will be marked inactive and can no longer be selected for new transactions.',
+      confirmText: 'Deactivate',
+      tone: 'warning',
+      icon: PowerOff,
+    })
+    if (!ok) return
     try {
       await mastersApi.companies.remove(id)
       await load()
@@ -128,11 +139,12 @@ export function CompaniesPage() {
   }
 
   return (
-    <Card>
-      <CardHeader
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        icon={Landmark}
         title="Company"
-        subtitle="Select one company — that company is used across the whole ERP"
-        action={
+        description="Select one company. That company is used across the whole ERP."
+      >
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={load} disabled={loading} title="Reload companies">
               <RefreshCw size={16} className={loading ? 'animate-spin text-brand-600' : ''} />
@@ -143,14 +155,15 @@ export function CompaniesPage() {
               </Button>
             )}
           </div>
-        }
-      />
+      </PageHeader>
+      <Card>
       <CardBody>
         {error && !modalOpen && <Alert message={error} />}
         {loading ? (
-          <div className="py-12 text-center text-sm text-slate-500">Loading…</div>
+          <TableSkeleton rows={6} columns={5} />
         ) : (
           <DataTable
+            mobileTitleKey="name"
             columns={[
               {
                 key: 'is_selected',
@@ -200,10 +213,10 @@ export function CompaniesPage() {
                     {isAdmin && (r.is_active as boolean) && (
                       <button
                         onClick={() => remove(r.id as string)}
-                        className="rounded p-1.5 text-slate-400 hover:text-red-600"
+                        className="rounded p-1.5 text-slate-400 hover:text-amber-600"
                         title="Deactivate Company"
                       >
-                        <Trash2 size={16} />
+                        <PowerOff size={16} />
                       </button>
                     )}
                   </div>
@@ -220,6 +233,16 @@ export function CompaniesPage() {
         title={editing ? 'Edit Company' : 'New Company'}
         onClose={() => setModalOpen(false)}
         wide
+        footer={
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={save} disabled={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+        }
       >
         {error && modalOpen && (
           <div className="mb-4">
@@ -251,15 +274,8 @@ export function CompaniesPage() {
             <input className={inputClass} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
           </FormField>
         </div>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="secondary" onClick={() => setModalOpen(false)}>
-            Cancel
-          </Button>
-          <Button onClick={save} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </div>
       </Modal>
     </Card>
+    </div>
   )
 }

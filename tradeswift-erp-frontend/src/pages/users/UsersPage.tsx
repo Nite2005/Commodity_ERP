@@ -10,7 +10,7 @@ import {
   CheckCircle2,
   Edit2,
   ArrowRightLeft,
-  RefreshCw,
+  RefreshCw, PowerOff
 } from 'lucide-react'
 import { usersApi, ApiClientError } from '../../api/client'
 import type { User, UserRole } from '../../types'
@@ -18,14 +18,12 @@ import { useActiveUser } from '../../context/UserContext'
 import { Button } from '../../components/Button'
 import { Modal, Alert } from '../../components/Modal'
 import { Card } from '../../components/Card'
+import { PageHeader } from '../../components/PageHeader'
+import { useConfirm } from '../../components/ConfirmDialog'
 
 export function UsersPage() {
   const { users, currentUser, isAdmin, refreshUsers, switchUser, loading, error: contextError } = useActiveUser()
-
-  // Guard: non-admins are redirected back to Dashboard
-  if (!loading && currentUser && !isAdmin) {
-    return <Navigate to="/" replace />
-  }
+  const confirm = useConfirm()
 
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'ADMIN' | 'EMPLOYEE'>('ALL')
@@ -97,6 +95,11 @@ export function UsersPage() {
   const adminCount = useMemo(() => users.filter((u) => u.role === 'ADMIN').length, [users])
   const employeeCount = useMemo(() => users.filter((u) => u.role === 'EMPLOYEE').length, [users])
   const activeCount = useMemo(() => users.filter((u) => u.is_active).length, [users])
+
+  // Guard (after all hooks, to keep hook order stable): non-admins are redirected back to Dashboard
+  if (!loading && currentUser && !isAdmin) {
+    return <Navigate to="/" replace />
+  }
 
   const openCreateModal = () => {
     setEditingUser(null)
@@ -191,6 +194,16 @@ export function UsersPage() {
       })
       return
     }
+    if (user.is_active) {
+      const ok = await confirm({
+        title: 'Deactivate user?',
+        message: `${user.full_name} (@${user.username}) will no longer be able to sign in until reactivated.`,
+        confirmText: 'Deactivate',
+        tone: 'warning',
+        icon: PowerOff,
+      })
+      if (!ok) return
+    }
     try {
       await usersApi.update(user.id, { is_active: !user.is_active })
       setFeedback({
@@ -208,35 +221,30 @@ export function UsersPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-700 mt-1">
-            <Users size={26} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900">User Management</h1>
-              <span className="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                RBAC ACCESS CONTROL
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Manage system users and access roles: <strong>Admin</strong> (full access & approval gate) and <strong>Employee</strong> (read-only; edits require Admin approval).
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
+      <PageHeader
+        icon={Users}
+        title="User Management"
+        badge={
+          <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+            RBAC Access Control
+          </span>
+        }
+        description={
+          <>
+            Manage system users and access roles: <strong className="font-semibold text-slate-700">Admin</strong> (full access and approval gate) and <strong className="font-semibold text-slate-700">Employee</strong> (read-only; edits need Admin approval).
+          </>
+        }
+      >
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:flex-nowrap sm:shrink-0">
           <Button
             variant="secondary"
             onClick={handleRefresh}
             disabled={loading || refreshing}
-            className="flex items-center gap-1.5"
+            className="flex items-center justify-center px-2.5"
             title="Reload user accounts"
+            aria-label="Reload user accounts"
           >
             <RefreshCw size={15} className={refreshing || loading ? 'animate-spin text-brand-600' : ''} />
-            Refresh
           </Button>
           <Button
             onClick={openCreateModal}
@@ -246,7 +254,7 @@ export function UsersPage() {
             Add New User
           </Button>
         </div>
-      </div>
+      </PageHeader>
 
       {feedback && (
         <Alert
@@ -257,57 +265,57 @@ export function UsersPage() {
       {contextError && <Alert message={contextError} />}
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-4 border-slate-200">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Card className="p-3 sm:p-4 border-slate-200">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Users</p>
               <h3 className="text-2xl font-bold text-slate-900 mt-1">{users.length}</h3>
             </div>
-            <div className="p-3 bg-slate-100 rounded-xl text-slate-600">
+            <div className="hidden shrink-0 rounded-xl p-3 sm:block bg-slate-100 rounded-xl text-slate-600">
               <Users size={22} />
             </div>
           </div>
-          <p className="text-[11px] text-slate-500 mt-2">All configured enterprise accounts</p>
+          <p className="text-[11px] text-slate-500 mt-2 hidden sm:block">All configured enterprise accounts</p>
         </Card>
 
-        <Card className="p-4 border-indigo-200 bg-indigo-50/20">
+        <Card className="p-3 sm:p-4 border-indigo-200 bg-indigo-50/20">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wider">Administrators</p>
               <h3 className="text-2xl font-bold text-indigo-950 mt-1">{adminCount}</h3>
             </div>
-            <div className="p-3 bg-indigo-100 rounded-xl text-indigo-700">
+            <div className="hidden shrink-0 rounded-xl p-3 sm:block bg-indigo-100 rounded-xl text-indigo-700">
               <Shield size={22} />
             </div>
           </div>
-          <p className="text-[11px] text-indigo-700/80 mt-2">Full access & supervisor authorization</p>
+          <p className="text-[11px] text-indigo-700/80 mt-2 hidden sm:block">Full access & supervisor authorization</p>
         </Card>
 
-        <Card className="p-4 border-amber-200 bg-amber-50/20">
+        <Card className="p-3 sm:p-4 border-amber-200 bg-amber-50/20">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold text-amber-800 uppercase tracking-wider">Employees</p>
               <h3 className="text-2xl font-bold text-amber-950 mt-1">{employeeCount}</h3>
             </div>
-            <div className="p-3 bg-amber-100 rounded-xl text-amber-700">
+            <div className="hidden shrink-0 rounded-xl p-3 sm:block bg-amber-100 rounded-xl text-amber-700">
               <UserCheck size={22} />
             </div>
           </div>
-          <p className="text-[11px] text-amber-800/80 mt-2">Read-only; edits require Admin approval</p>
+          <p className="text-[11px] text-amber-800/80 mt-2 hidden sm:block">Read-only; edits require Admin approval</p>
         </Card>
 
-        <Card className="p-4 border-emerald-200 bg-emerald-50/20">
+        <Card className="p-3 sm:p-4 border-emerald-200 bg-emerald-50/20">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Active Status</p>
               <h3 className="text-2xl font-bold text-emerald-950 mt-1">{activeCount}</h3>
             </div>
-            <div className="p-3 bg-emerald-100 rounded-xl text-emerald-700">
+            <div className="hidden shrink-0 rounded-xl p-3 sm:block bg-emerald-100 rounded-xl text-emerald-700">
               <CheckCircle2 size={22} />
             </div>
           </div>
-          <p className="text-[11px] text-emerald-700/80 mt-2">Active logins available</p>
+          <p className="text-[11px] text-emerald-700/80 mt-2 hidden sm:block">Active logins available</p>
         </Card>
       </div>
 
@@ -324,7 +332,7 @@ export function UsersPage() {
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
             <button
               type="button"
@@ -370,16 +378,16 @@ export function UsersPage() {
       {/* Users Table */}
       <Card className="border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="stack-table w-full min-w-[880px] border-collapse text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
               <tr>
-                <th className="py-3 px-4">User Details</th>
-                <th className="py-3 px-4">Role & Access Type</th>
-                <th className="py-3 px-4">Designation</th>
-                <th className="py-3 px-4">Email</th>
-                <th className="py-3 px-4">Operational Rights</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="whitespace-nowrap py-3 px-4">User Details</th>
+                <th className="whitespace-nowrap py-3 px-4">Role & Access Type</th>
+                <th className="whitespace-nowrap py-3 px-4">Designation</th>
+                <th className="whitespace-nowrap py-3 px-4">Email</th>
+                <th className="whitespace-nowrap py-3 px-4">Operational Rights</th>
+                <th className="whitespace-nowrap py-3 px-4">Status</th>
+                <th className="whitespace-nowrap py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -405,7 +413,7 @@ export function UsersPage() {
                         isCurrent ? 'bg-indigo-50/30' : ''
                       }`}
                     >
-                      <td className="py-3 px-4">
+                      <td className="stack-full py-3 px-4">
                         <div className="flex items-center gap-2.5">
                           <div
                             className={`flex h-8 w-8 items-center justify-center rounded-full font-bold text-xs ${
@@ -420,7 +428,7 @@ export function UsersPage() {
                             <div className="flex items-center gap-1.5 font-bold text-slate-900">
                               {u.full_name}
                               {isCurrent && (
-                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 font-bold border border-indigo-200">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-bold border border-indigo-200">
                                   You
                                 </span>
                               )}
@@ -432,7 +440,7 @@ export function UsersPage() {
                         </div>
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td data-label="Role" className="py-3 px-4">
                         {u.role === 'ADMIN' ? (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 border border-indigo-200">
                             <Shield size={12} />
@@ -446,15 +454,15 @@ export function UsersPage() {
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-slate-700 font-medium">
+                      <td data-label="Designation" className="py-3 px-4 text-slate-700 font-medium">
                         {u.designation || <span className="text-slate-400">—</span>}
                       </td>
 
-                      <td className="py-3 px-4 text-slate-600">
+                      <td data-label="Email" className="stack-full py-3 px-4 text-slate-600">
                         {u.email || <span className="text-slate-400">—</span>}
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td data-label="Rights" className="stack-full py-3 px-4">
                         {u.role === 'ADMIN' ? (
                           <span className="text-slate-700 text-[11px]">
                             <strong>Full Access:</strong> Read, Edit, Gate Authorization
@@ -466,7 +474,7 @@ export function UsersPage() {
                         )}
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td data-label="Status" className="py-3 px-4">
                         {u.is_active ? (
                           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
@@ -480,7 +488,7 @@ export function UsersPage() {
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-right">
+                      <td className="stack-full py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           {/* Quick persona switch button */}
                           <button
@@ -531,8 +539,23 @@ export function UsersPage() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editingUser ? `Edit User: ${editingUser.full_name}` : 'Create New User'}
+        footer={
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setModalOpen(false)}
+              disabled={saving}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" form="user-form" disabled={saving}>
+              {saving ? 'Saving…' : editingUser ? 'Update User' : 'Create User'}
+            </Button>
+          </div>
+        }
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form id="user-form" onSubmit={handleSave} className="space-y-4">
           {formError && <Alert message={formError} />}
 
           <div>
@@ -685,19 +708,6 @@ export function UsersPage() {
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setModalOpen(false)}
-              disabled={saving}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {saving ? 'Saving…' : editingUser ? 'Update User' : 'Create User'}
-            </Button>
-          </div>
         </form>
       </Modal>
     </div>

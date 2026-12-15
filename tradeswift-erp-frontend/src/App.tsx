@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { SelectedCompanyProvider } from './context/SelectedCompanyContext'
 import { UserProvider, useActiveUser } from './context/UserContext'
+import { ConfirmProvider } from './components/ConfirmDialog'
+import { AppShellSkeleton } from './components/Skeleton'
 import { LoginPage } from './pages/auth/LoginPage'
 import { Dashboard } from './pages/Dashboard'
 import { CommoditiesPage } from './pages/masters/CommoditiesPage'
@@ -26,11 +28,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { currentUser, loading } = useActiveUser()
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-900 text-slate-300 text-xs">
-        Loading Tradeswift ERP session…
-      </div>
-    )
+    return <AppShellSkeleton />
   }
 
   if (!currentUser) {
@@ -44,11 +42,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   const { currentUser, isAdmin, loading } = useActiveUser()
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-900 text-slate-300 text-xs">
-        Loading Tradeswift ERP session…
-      </div>
-    )
+    return <AppShellSkeleton />
   }
 
   if (!currentUser || !isAdmin) {
@@ -61,6 +55,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <BrowserRouter>
+      <ConfirmProvider>
       <UserProvider>
         <SelectedCompanyProvider>
           <Routes>
@@ -103,6 +98,7 @@ export default function App() {
           </Routes>
         </SelectedCompanyProvider>
       </UserProvider>
+      </ConfirmProvider>
     </BrowserRouter>
   )
 }

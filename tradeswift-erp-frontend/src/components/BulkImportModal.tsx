@@ -1,4 +1,5 @@
 import { useState, useRef, type ChangeEvent, type DragEvent } from 'react'
+import { createPortal } from 'react-dom'
 import * as XLSX from 'xlsx'
 import {
   Upload,
@@ -378,9 +379,9 @@ export function BulkImportModal({
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={handleClose} />
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div className="animate-fade-in absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={handleClose} />
       <div className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white shadow-2xl">
         {/* Header */}
         <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
@@ -550,7 +551,7 @@ export function BulkImportModal({
                     <span className="text-emerald-700 font-semibold">✓ Ready to import</span>
                   </div>
                   <div className="max-h-60 overflow-auto rounded-lg border border-slate-200 bg-white">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full min-w-[760px] text-left text-xs">
                       <thead className="sticky top-0 bg-slate-100 text-slate-700 font-semibold">
                         {entityType === 'Party' ? (
                           <tr>
@@ -632,6 +633,7 @@ export function BulkImportModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Pencil, Trash2, RefreshCw } from 'lucide-react'
+import { Plus, Pencil, RefreshCw, Contact as ContactIcon, PowerOff } from 'lucide-react'
 import { mastersApi, ApiClientError } from '../../api/client'
 import type { Contact, Party } from '../../types'
-import { Card, CardBody, CardHeader } from '../../components/Card'
+import { Card, CardBody } from '../../components/Card'
+import { PageHeader } from '../../components/PageHeader'
 import { Button } from '../../components/Button'
 import { DataTable } from '../../components/DataTable'
+import { TableSkeleton } from '../../components/Skeleton'
 import { Modal, FormField, inputClass, Alert } from '../../components/Modal'
 import { Badge } from '../../components/Badge'
 
 import { useActiveUser } from '../../context/UserContext'
+import { useConfirm } from '../../components/ConfirmDialog'
 
 export function ContactsPage() {
   const { isAdmin } = useActiveUser()
+  const confirm = useConfirm()
   const [rows, setRows] = useState<Contact[]>([])
   const [parties, setParties] = useState<Party[]>([])
   const [loading, setLoading] = useState(true)
@@ -103,17 +107,29 @@ export function ContactsPage() {
   }
 
   const remove = async (id: string) => {
-    if (!confirm('Deactivate this contact?')) return
-    await mastersApi.contacts.remove(id)
-    await load()
+    const ok = await confirm({
+      title: 'Deactivate contact?',
+      message: 'This contact will be marked inactive and will no longer appear in selection lists.',
+      confirmText: 'Deactivate',
+      tone: 'warning',
+      icon: PowerOff,
+    })
+    if (!ok) return
+    try {
+      await mastersApi.contacts.remove(id)
+      await load()
+    } catch (e) {
+      setError(e instanceof ApiClientError ? e.message : 'Delete failed')
+    }
   }
 
   return (
-    <Card>
-      <CardHeader
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        icon={ContactIcon}
         title="Contact Master"
-        subtitle="Contact persons linked to parties / companies"
-        action={
+        description="Contact persons linked to parties and companies."
+      >
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={load} disabled={loading} title="Reload contacts">
               <RefreshCw size={16} className={loading ? 'animate-spin text-brand-600' : ''} />
@@ -124,14 +140,15 @@ export function ContactsPage() {
               </Button>
             )}
           </div>
-        }
-      />
+      </PageHeader>
+      <Card>
       <CardBody>
         {error && !modalOpen && <Alert message={error} />}
         {loading ? (
-          <div className="py-12 text-center text-sm text-slate-500">Loading…</div>
+          <TableSkeleton rows={6} columns={5} />
         ) : (
           <DataTable
+            mobileTitleKey="contact_name"
             columns={[
               {
                 key: 'party_id',
@@ -164,10 +181,10 @@ export function ContactsPage() {
                     {isAdmin && (r.is_active as boolean) && (
                       <button
                         onClick={() => remove(r.id as string)}
-                        className="rounded p-1.5 text-slate-400 hover:text-red-600"
+                        className="rounded p-1.5 text-slate-400 hover:text-amber-600"
                         title="Deactivate Contact"
                       >
-                        <Trash2 size={16} />
+                        <PowerOff size={16} />
                       </button>
                     )}
                   </div>
@@ -183,6 +200,16 @@ export function ContactsPage() {
         open={modalOpen}
         title={editing ? 'Edit Contact' : 'New Contact'}
         onClose={() => setModalOpen(false)}
+        footer={
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={save} disabled={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+        }
       >
         {error && modalOpen && (
           <div className="mb-4">
@@ -236,15 +263,8 @@ export function ContactsPage() {
             />
           </FormField>
         </div>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="secondary" onClick={() => setModalOpen(false)}>
-            Cancel
-          </Button>
-          <Button onClick={save} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </div>
       </Modal>
     </Card>
+    </div>
   )
 }

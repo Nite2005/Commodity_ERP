@@ -13,6 +13,7 @@ import { contractsApi, ApiClientError } from '../../api/client'
 import type { Contract, ContractDetail } from '../../types'
 import { Button } from '../../components/Button'
 import { Alert } from '../../components/Modal'
+import { PageHeader } from '../../components/PageHeader'
 import { Badge } from '../../components/Badge'
 import { PartyLedgerPanel } from '../../components/PartyLedgerPanel'
 import { formatDateDmy } from '../../lib/dates'
@@ -94,36 +95,27 @@ export function FinancialManagementPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      {/* Top Header Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 mt-1">
-            <Wallet size={26} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900">Financial Management</h1>
-              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                PARTY LEDGER & DEAL AUDIT
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Review full-screen counterparty financial exposure, live credit limits, and contract breakdown.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
+      <PageHeader
+        icon={Wallet}
+        title="Financial Management"
+        badge={
+          <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+            Party Ledger &amp; Deal Audit
+          </span>
+        }
+        description="Review counterparty financial exposure, live credit limits and contract breakdown."
+      >
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:shrink-0">
           <Button
             variant="secondary"
             size="sm"
             onClick={handleRefresh}
             disabled={loadingList || loadingDetail}
-            className="flex items-center gap-1.5 shadow-xs"
+            className="flex items-center justify-center px-2.5 shadow-xs"
             title="Reload financial details and contracts"
+            aria-label="Reload financial details and contracts"
           >
             <RefreshCw size={14} className={loadingList || loadingDetail ? 'animate-spin text-brand-600' : ''} />
-            <span>Refresh</span>
           </Button>
           {contractDetail && (
             <Link to={`/contracts/${contractDetail.id}`}>
@@ -134,13 +126,13 @@ export function FinancialManagementPage() {
             </Link>
           )}
         </div>
-      </div>
+      </PageHeader>
 
       {error && <Alert message={error} />}
 
       {/* Contract Selector & Summary Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3 w-full md:w-auto">
+      <div className="flex flex-col items-stretch justify-between gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs md:flex-row md:items-center">
+        <div className="flex w-full items-center gap-3 md:w-auto">
           <span className="text-xs font-bold text-slate-700 uppercase tracking-wider shrink-0 flex items-center gap-1.5">
             <FileCheck2 size={16} className="text-emerald-600" />
             Active Contract:

@@ -50,7 +50,7 @@ export function BillDetailPage() {
   }
 
   return (
-    <div className="space-y-6 print:space-y-0">
+    <div className="mx-auto max-w-7xl space-y-6 print:max-w-none print:space-y-0">
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <Link
           to="/billing"

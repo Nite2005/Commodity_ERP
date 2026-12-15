@@ -8,6 +8,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { approvalsApi, ApiClientError } from '../api/client'
+import { ListSkeleton } from './Skeleton'
 import type { ApprovalRequest, FieldDiffItem } from '../types'
 import { Modal } from './Modal'
 import { Button } from './Button'
@@ -94,10 +95,11 @@ export function ChangeLogModal({
             size="sm"
             onClick={loadHistory}
             disabled={loading}
-            className="self-start sm:self-auto flex items-center gap-1.5"
+            className="self-start sm:self-auto flex items-center justify-center px-2.5"
+            title="Reload change log"
+            aria-label="Reload change log"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin text-indigo-600' : ''} />
-            {loading ? 'Refreshing…' : 'Refresh'}
           </Button>
         </div>
 
@@ -109,10 +111,7 @@ export function ChangeLogModal({
 
         {/* Content list */}
         {loading ? (
-          <div className="py-12 text-center text-slate-400 flex flex-col items-center justify-center gap-2">
-            <RefreshCw size={20} className="animate-spin text-indigo-500" />
-            <span className="text-xs">Loading change logs…</span>
-          </div>
+          <ListSkeleton rows={3} />
         ) : logs.length === 0 ? (
           <div className="py-12 text-center border border-dashed border-slate-200 rounded-lg p-6 bg-slate-50/50">
             <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400 mb-2">
@@ -190,7 +189,7 @@ export function ChangeLogModal({
 
                   {/* Before vs After Diff Table */}
                   <div className="overflow-x-auto rounded border border-slate-200">
-                    <table className="w-full text-left text-xs border-collapse">
+                    <table className="stack-table w-full min-w-[460px] border-collapse text-left text-xs">
                       <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                         <tr>
                           <th className="py-1.5 px-3 w-1/3">Field Name</th>
@@ -201,17 +200,17 @@ export function ChangeLogModal({
                       <tbody className="divide-y divide-slate-100 bg-white">
                         {Object.entries(diffs).map(([fieldKey, item]) => (
                           <tr key={fieldKey} className="hover:bg-slate-50/50">
-                            <td className="py-2 px-3 font-medium text-slate-700">
+                            <td data-label="Field" className="stack-full py-2 px-3 font-medium text-slate-700">
                               {item.label || fieldKey.replace(/_/g, ' ').toUpperCase()}
                             </td>
-                            <td className="py-2 px-3">
+                            <td data-label="Previous" className="py-2 px-3">
                               <span className="inline-block px-2 py-0.5 rounded text-[11px] font-mono bg-rose-50 text-rose-700 border border-rose-200">
                                 {item.old != null && String(item.old).trim() !== ''
                                   ? String(item.old)
                                   : '— (Empty)'}
                               </span>
                             </td>
-                            <td className="py-2 px-3">
+                            <td data-label="New" className="py-2 px-3">
                               <span className="inline-block px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
                                 {item.new != null && String(item.new).trim() !== ''
                                   ? String(item.new)

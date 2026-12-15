@@ -1,4 +1,5 @@
 import { MasterCrud } from '../../components/MasterCrud'
+import { Clock } from 'lucide-react'
 import { mastersApi } from '../../api/client'
 import type { PaymentTerm, PaymentTermType } from '../../types'
 
@@ -7,6 +8,7 @@ export function PaymentTermsPage() {
     <MasterCrud<PaymentTerm>
       title="Payment Term"
       subtitle="Advance, Net 7, Net 30 and custom credit terms"
+      icon={Clock}
       fields={[
         { name: 'term_name', label: 'Term Name', required: true },
         {

@@ -1,4 +1,5 @@
 import { MasterCrud } from '../../components/MasterCrud'
+import { Receipt } from 'lucide-react'
 import { mastersApi } from '../../api/client'
 import type { Tax } from '../../types'
 
@@ -7,6 +8,7 @@ export function TaxesPage() {
     <MasterCrud<Tax>
       title="Tax"
       subtitle="GST tax schedules with IGST / CGST / SGST percentages"
+      icon={Receipt}
       fields={[
         { name: 'tax_name', label: 'Tax Name', required: true, placeholder: 'GST 5%' },
         { name: 'igst_percent', label: 'IGST %', type: 'number', step: '0.01', required: true },

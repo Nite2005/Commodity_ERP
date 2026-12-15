@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Plus, Pencil, Trash2, RefreshCw } from 'lucide-react'
+import { Plus, Pencil, RefreshCw, Layers, type LucideIcon, PowerOff } from 'lucide-react'
 import { Button } from './Button'
-import { Card, CardBody, CardHeader } from './Card'
+import { Card, CardBody } from './Card'
+import { PageHeader } from './PageHeader'
 import { DataTable } from './DataTable'
+import { TableSkeleton } from './Skeleton'
 import { Modal, Alert, FormField, inputClass } from './Modal'
 import { Badge } from './Badge'
 import { ApiClientError } from '../api/client'
 import { useActiveUser } from '../context/UserContext'
+import { useConfirm } from './ConfirmDialog'
 
 export interface FieldConfig {
   name: string
@@ -21,6 +24,7 @@ export interface FieldConfig {
 interface MasterCrudProps<T extends { id: string; is_active: boolean }> {
   title: string
   subtitle: string
+  icon?: LucideIcon
   fields: FieldConfig[]
   columns: { key: string; label: string; render?: (row: T) => ReactNode }[]
   listFn: () => Promise<T[]>
@@ -36,6 +40,7 @@ interface MasterCrudProps<T extends { id: string; is_active: boolean }> {
 export function MasterCrud<T extends { id: string; is_active: boolean }>({
   title,
   subtitle,
+  icon = Layers,
   fields,
   columns,
   listFn,
@@ -48,6 +53,7 @@ export function MasterCrud<T extends { id: string; is_active: boolean }>({
   onFieldChange,
 }: MasterCrudProps<T>) {
   const { isAdmin } = useActiveUser()
+  const confirm = useConfirm()
   const [rows, setRows] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -122,7 +128,14 @@ export function MasterCrud<T extends { id: string; is_active: boolean }>({
   }
 
   const handleDelete = async (row: T) => {
-    if (!confirm('Deactivate this record?')) return
+    const ok = await confirm({
+      title: `Deactivate ${title}?`,
+      message: 'This record will be marked inactive and will no longer be available for selection.',
+      confirmText: 'Deactivate',
+      tone: 'warning',
+      icon: PowerOff,
+    })
+    if (!ok) return
     try {
       await deleteFn(row.id)
       await load()
@@ -155,10 +168,10 @@ export function MasterCrud<T extends { id: string; is_active: boolean }>({
           {isAdmin && (row.is_active as boolean) && (
             <button
               onClick={() => handleDelete(row as T)}
-              className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+              className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-amber-600"
               title="Deactivate Record"
             >
-              <Trash2 size={16} />
+              <PowerOff size={16} />
             </button>
           )}
         </div>
@@ -167,11 +180,8 @@ export function MasterCrud<T extends { id: string; is_active: boolean }>({
   ]
 
   return (
-    <Card>
-      <CardHeader
-        title={title}
-        subtitle={subtitle}
-        action={
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader icon={icon} title={title} description={subtitle}>
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={load} disabled={loading} title="Reload records">
               <RefreshCw size={16} className={loading ? 'animate-spin text-brand-600' : ''} />
@@ -182,12 +192,12 @@ export function MasterCrud<T extends { id: string; is_active: boolean }>({
               </Button>
             )}
           </div>
-        }
-      />
+      </PageHeader>
+      <Card>
       <CardBody>
         {error && !modalOpen && <Alert message={error} />}
         {loading ? (
-          <div className="py-12 text-center text-sm text-slate-500">Loading…</div>
+          <TableSkeleton rows={6} columns={Math.min(columns.length + 1, 6)} />
         ) : (
           <DataTable
             columns={tableColumns as { key: string; label: string; render?: (row: Record<string, unknown>) => ReactNode }[]}
@@ -201,9 +211,19 @@ export function MasterCrud<T extends { id: string; is_active: boolean }>({
         title={editing ? `Edit ${title}` : `New ${title}`}
         onClose={() => setModalOpen(false)}
         wide={fields.length > 4}
+        footer={
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+        }
       >
         {error && modalOpen && <div className="mb-4"><Alert message={error} /></div>}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
           {fields.map((f) => (
             <FormField key={f.name} label={f.label} required={f.required}>
               {f.type === 'textarea' ? (
@@ -239,15 +259,8 @@ export function MasterCrud<T extends { id: string; is_active: boolean }>({
             </FormField>
           ))}
         </div>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="secondary" onClick={() => setModalOpen(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </div>
       </Modal>
-    </Card>
+      </Card>
+    </div>
   )
 }

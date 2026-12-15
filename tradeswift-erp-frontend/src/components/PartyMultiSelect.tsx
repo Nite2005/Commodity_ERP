@@ -58,11 +58,11 @@ export function PartyMultiSelect({
   }
 
   return (
-    <div className="relative inline-block text-left" ref={containerRef}>
+    <div className="relative block w-full text-left" ref={containerRef}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex min-w-[200px] max-w-[300px] items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm transition hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+        className="flex w-full items-center justify-between gap-2 h-10 rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-slate-700 shadow-xs transition-colors hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-[3px] focus:ring-brand-500/15"
       >
         <span className="truncate">
           {selectedPartyIds.length === 0 ? (
@@ -90,7 +90,7 @@ export function PartyMultiSelect({
       </button>
 
       {open && (
-        <div className="absolute left-0 z-50 mt-1 w-72 rounded-lg border border-slate-200 bg-white p-2 shadow-lg ring-1 ring-black/5 animate-in fade-in-50">
+        <div className="absolute left-0 z-50 mt-1 w-full max-w-[calc(100vw-2rem)] rounded-lg border border-slate-200 bg-white p-2 shadow-lg ring-1 ring-black/5 animate-in fade-in-50 sm:w-72">
           <div className="relative mb-2">
             <Search className="absolute left-2.5 top-2 text-slate-400" size={14} />
             <input

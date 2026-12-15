@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, RefreshCw, Eye, Download, FileArchive } from 'lucide-react'
+import { Plus, RefreshCw, Eye, Download, FileArchive, FileText } from 'lucide-react'
 import { billsApi, mastersApi, reportsApi, ApiClientError } from '../../api/client'
 import type { Bill, Party } from '../../types'
 import { useSelectedCompany } from '../../context/SelectedCompanyContext'
-import { Card, CardBody, CardHeader } from '../../components/Card'
+import { Card, CardBody } from '../../components/Card'
+import { PageHeader } from '../../components/PageHeader'
 import { Button } from '../../components/Button'
 import { DataTable } from '../../components/DataTable'
+import { TableSkeleton } from '../../components/Skeleton'
 import { formatInr } from '../../lib/invoice'
 import { Alert } from '../../components/Modal'
-import { DateInputDmy } from '../../components/DateInputDmy'
+import { DateRangeFilter } from '../../components/DateRangeFilter'
 import { formatDateDmy } from '../../lib/dates'
 import { downloadInvoicePdf, downloadInvoicesZip } from '../../lib/invoicePdf'
 import { useActiveUser } from '../../context/UserContext'
@@ -153,41 +155,17 @@ export function BillsPage() {
   }
 
   return (
-    <Card>
-      <CardHeader
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        icon={FileText}
         title="Bills Report"
-        subtitle={
+        description={
           company
             ? `Sales register for ${company.name}`
-            : 'Sales register — tax invoices from billable contracts'
+            : 'Sales register with tax invoices from billable contracts'
         }
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 text-sm text-slate-600">
-              <span className="whitespace-nowrap">From</span>
-              <DateInputDmy value={dateFrom} onChange={setDateFrom} />
-            </label>
-            <label className="flex items-center gap-1.5 text-sm text-slate-600">
-              <span className="whitespace-nowrap">To</span>
-              <DateInputDmy value={dateTo} onChange={setDateTo} />
-            </label>
-            {(dateFrom || dateTo) && (
-              <Button variant="ghost" size="sm" onClick={clearDates}>
-                Clear dates
-              </Button>
-            )}
-            <select
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
-              value={partyId}
-              onChange={(e) => setPartyId(e.target.value)}
-            >
-              <option value="">All parties</option>
-              {parties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+      >
+        <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" size="sm" onClick={load} disabled={loading} title="Reload bills">
               <RefreshCw size={16} className={loading ? 'animate-spin text-brand-600' : ''} />
             </Button>
@@ -219,8 +197,30 @@ export function BillsPage() {
               </Link>
             )}
           </div>
-        }
-      />
+      </PageHeader>
+      <Card>
+      <div className="flex flex-col gap-2.5 border-b border-slate-100 bg-slate-50/60 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-5 sm:py-4">
+        <DateRangeFilter
+          from={dateFrom}
+          to={dateTo}
+          onFromChange={setDateFrom}
+          onToChange={setDateTo}
+          onClear={clearDates}
+        />
+        <select
+          className="filter-select sm:max-w-[280px]"
+          aria-label="Filter by party"
+          value={partyId}
+          onChange={(e) => setPartyId(e.target.value)}
+        >
+          <option value="">All parties</option>
+          {parties.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
       <CardBody>
         {error && <Alert message={error} />}
         {!loading && rows.length > 0 && (
@@ -240,7 +240,7 @@ export function BillsPage() {
           </div>
         )}
         {loading ? (
-          <div className="py-12 text-center text-sm text-slate-500">Loading…</div>
+          <TableSkeleton rows={8} columns={6} />
         ) : (
           <DataTable
             columns={[
@@ -296,6 +296,7 @@ export function BillsPage() {
           />
         )}
       </CardBody>
-    </Card>
+      </Card>
+    </div>
   )
 }

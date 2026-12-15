@@ -1,4 +1,5 @@
 import { MasterCrud } from '../../components/MasterCrud'
+import { Scale } from 'lucide-react'
 import { mastersApi } from '../../api/client'
 import type { Unit } from '../../types'
 
@@ -7,6 +8,7 @@ export function UnitsPage() {
     <MasterCrud<Unit>
       title="Weightment"
       subtitle="Weight verification terms (e.g. FINAL AT LOADING AT EX-GODAM)"
+      icon={Scale}
       fields={[
         {
           name: 'unit_name',

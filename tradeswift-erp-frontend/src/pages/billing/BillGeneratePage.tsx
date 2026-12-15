@@ -161,7 +161,7 @@ export function BillGeneratePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       <Link
         to="/billing"
         className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-brand-600"
@@ -262,21 +262,21 @@ export function BillGeneratePage() {
               </div>
 
               <div className="overflow-x-auto rounded-lg border border-slate-200">
-                <table className="min-w-full text-sm">
+                <table className="stack-table min-w-full text-sm">
                   <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
                     <tr>
-                      <th className="px-4 py-3" />
-                      <th className="px-4 py-3">Contract</th>
-                      <th className="px-4 py-3">Party Role</th>
-                      <th className="px-4 py-3">Date</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Commodity</th>
-                      <th className="px-4 py-3">Contract Qty</th>
-                      <th className="px-4 py-3">Already Billed</th>
-                      <th className="px-4 py-3">Bill Qty</th>
-                      <th className="px-4 py-3">Billing Rate</th>
-                      <th className="px-4 py-3">Sauda Rate</th>
-                      <th className="px-4 py-3">Base</th>
+                      <th className="px-2.5 py-3" />
+                      <th className="px-2.5 py-3">Contract</th>
+                      <th className="px-2.5 py-3">Party Role</th>
+                      <th className="px-2.5 py-3">Date</th>
+                      <th className="px-2.5 py-3">Status</th>
+                      <th className="px-2.5 py-3">Commodity</th>
+                      <th className="px-2.5 py-3">Contract Qty</th>
+                      <th className="px-2.5 py-3">Already Billed</th>
+                      <th className="px-2.5 py-3">Bill Qty</th>
+                      <th className="px-2.5 py-3">Billing Rate</th>
+                      <th className="px-2.5 py-3">Sauda Rate</th>
+                      <th className="px-2.5 py-3">Base</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -286,7 +286,7 @@ export function BillGeneratePage() {
                       const base = qty * mult * Number(r.rate)
                       return (
                         <tr key={r.id} className="hover:bg-slate-50">
-                          <td className="px-4 py-3">
+                          <td data-label="Select" className="whitespace-nowrap px-2.5 py-3">
                             <input
                               type="checkbox"
                               checked={selected.has(r.id)}
@@ -294,8 +294,8 @@ export function BillGeneratePage() {
                               className="rounded border-slate-300"
                             />
                           </td>
-                          <td className="px-4 py-3 font-medium">#{r.contract_no}</td>
-                          <td className="px-4 py-3">
+                          <td data-label="Contract" className="whitespace-nowrap px-2.5 py-3 font-medium">#{r.contract_no}</td>
+                          <td data-label="Party Role" className="whitespace-nowrap px-2.5 py-3">
                             <span
                               className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
                                 r.party_role === 'Seller'
@@ -306,22 +306,22 @@ export function BillGeneratePage() {
                               {r.party_role || 'Party'}
                             </span>
                           </td>
-                          <td className="px-4 py-3">{r.contract_date}</td>
-                          <td className="px-4 py-3">{r.status}</td>
-                          <td className="px-4 py-3">{r.commodity_short_name ?? '—'}</td>
-                          <td className="px-4 py-3">
+                          <td data-label="Date" className="whitespace-nowrap px-2.5 py-3">{r.contract_date}</td>
+                          <td data-label="Status" className="whitespace-nowrap px-2.5 py-3">{r.status}</td>
+                          <td data-label="Commodity" className="whitespace-nowrap px-2.5 py-3">{r.commodity_short_name ?? '—'}</td>
+                          <td data-label="Contract Qty" className="whitespace-nowrap px-2.5 py-3">
                             {r.billing_qty} {r.qty_unit}
                           </td>
-                          <td className="px-4 py-3">
+                          <td data-label="Already Billed" className="whitespace-nowrap px-2.5 py-3">
                             {r.billed_qty} {r.qty_unit}
                           </td>
-                          <td className="px-4 py-3">
+                          <td data-label="Bill Qty" className="whitespace-nowrap px-2.5 py-3">
                             <input
                               type="number"
                               step="0.01"
                               min="0.01"
                               max={r.remaining_billable}
-                              className="w-28 rounded border border-slate-200 px-2 py-1"
+                              className="w-20 rounded border border-slate-200 px-2 py-1"
                               value={qtyById[r.id] ?? ''}
                               disabled={!selected.has(r.id)}
                               onChange={(e) =>
@@ -329,15 +329,15 @@ export function BillGeneratePage() {
                               }
                             />
                           </td>
-                          <td className="px-4 py-3 font-semibold text-brand-700">
+                          <td data-label="Billing Rate" className="whitespace-nowrap px-2.5 py-3 font-semibold text-brand-700">
                             {r.broker_rate != null && Number(r.broker_rate) > 0
                               ? r.broker_rate_type === 'PERCENTAGE'
                                 ? `${r.broker_rate}%`
                                 : `₹${r.broker_rate} / ${r.broker_rate_unit || r.qty_unit}`
                               : '0.00'}
                           </td>
-                          <td className="px-4 py-3">{r.rate}</td>
-                          <td className="px-4 py-3">
+                          <td data-label="Sauda Rate" className="whitespace-nowrap px-2.5 py-3">{r.rate}</td>
+                          <td data-label="Base" className="whitespace-nowrap px-2.5 py-3">
                             {selected.has(r.id) ? base.toLocaleString('en-IN') : '—'}
                           </td>
                         </tr>
@@ -348,7 +348,7 @@ export function BillGeneratePage() {
               </div>
 
               <div className="mt-6 flex justify-end">
-                <Button onClick={generate} disabled={saving || selected.size === 0}>
+                <Button className="w-full sm:w-auto" onClick={generate} disabled={saving || selected.size === 0}>
                   {saving ? 'Generating…' : 'Generate Invoice'}
                 </Button>
               </div>

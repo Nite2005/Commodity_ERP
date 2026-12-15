@@ -1,4 +1,5 @@
 import { MasterCrud } from '../../components/MasterCrud'
+import { Wheat } from 'lucide-react'
 import { mastersApi } from '../../api/client'
 import type { Commodity } from '../../types'
 
@@ -7,6 +8,7 @@ export function CommoditiesPage() {
     <MasterCrud<Commodity>
       title="Commodity"
       subtitle="Physical goods traded by Tradeswift"
+      icon={Wheat}
       fields={[
         { name: 'commodity_name', label: 'Commodity Name', required: true },
         { name: 'comm_short_name', label: 'Short Name', required: true, placeholder: 'e.g. MSD' },

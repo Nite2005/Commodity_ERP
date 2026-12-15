@@ -6,22 +6,34 @@ import {
   FileText,
   TrendingUp,
   ArrowRight,
+  LayoutDashboard,
 } from 'lucide-react'
+import { PageHeader } from '../components/PageHeader'
 import { Card, CardBody } from '../components/Card'
 import { mastersApi, contractsApi, ApiClientError } from '../api/client'
 import type { Contract } from '../types'
 import { Badge } from '../components/Badge'
 
+let cachedDashboard: {
+  stats: { commodities: number; parties: number; contracts: number; openContracts: number }
+  recent: Contract[]
+} | null = null
+
 export function Dashboard() {
-  const [stats, setStats] = useState({
-    commodities: 0,
-    parties: 0,
-    contracts: 0,
-    openContracts: 0,
-  })
-  const [recent, setRecent] = useState<Contract[]>([])
+  const [stats, setStats] = useState(
+    () =>
+      cachedDashboard?.stats ?? {
+        commodities: 0,
+        parties: 0,
+        contracts: 0,
+        openContracts: 0,
+      },
+  )
+  const [recent, setRecent] = useState<Contract[]>(() => cachedDashboard?.recent ?? [])
+  const [loading, setLoading] = useState(!cachedDashboard)
 
   useEffect(() => {
+    let active = true
     ;(async () => {
       try {
         const [c, p, contracts] = await Promise.all([
@@ -29,17 +41,26 @@ export function Dashboard() {
           mastersApi.parties.list(),
           contractsApi.list({ active_only: 'true' }),
         ])
-        setStats({
+        if (!active) return
+        const nextStats = {
           commodities: c.filter((x) => x.is_active).length,
           parties: p.filter((x) => x.is_active).length,
           contracts: contracts.length,
           openContracts: contracts.filter((x) => x.status === 'CONTRACT_OPEN').length,
-        })
-        setRecent(contracts.slice(0, 5))
+        }
+        const nextRecent = contracts.slice(0, 5)
+        cachedDashboard = { stats: nextStats, recent: nextRecent }
+        setStats(nextStats)
+        setRecent(nextRecent)
       } catch (e) {
         if (e instanceof ApiClientError) console.error(e.message)
+      } finally {
+        if (active) setLoading(false)
       }
     })()
+    return () => {
+      active = false
+    }
   }, [])
 
   const tiles = [
@@ -74,23 +95,24 @@ export function Dashboard() {
   ]
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900">Dashboard</h2>
-        <p className="text-slate-500">Overview of Tradeswift commodity trading operations</p>
-      </div>
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        icon={LayoutDashboard}
+        title="Dashboard"
+        description="Overview of Tradeswift commodity trading operations."
+      />
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {tiles.map((t) => (
-          <Link key={t.label} to={t.to}>
-            <Card className="transition-shadow hover:shadow-md">
-              <CardBody className="flex items-center gap-4">
-                <div className={`rounded-xl p-3 ${t.color}`}>
-                  <t.icon size={24} />
+          <Link key={t.label} to={t.to} className="group">
+            <Card className="h-full transition-all duration-150 group-hover:-translate-y-0.5 group-hover:shadow-md">
+              <CardBody className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                <div className={`w-fit rounded-xl p-2.5 sm:p-3 ${t.color}`}>
+                  <t.icon size={22} />
                 </div>
-                <div>
-                  <div className="text-2xl font-bold text-slate-900">{t.value}</div>
-                  <div className="text-sm text-slate-500">{t.label}</div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-slate-900 sm:text-2xl">{t.value}</div>
+                  <div className="truncate text-[13px] text-slate-500 sm:text-sm">{t.label}</div>
                 </div>
               </CardBody>
             </Card>
@@ -99,7 +121,7 @@ export function Dashboard() {
       </div>
 
       <Card>
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
           <h3 className="font-semibold text-slate-900">Recent Contracts</h3>
           <Link
             to="/contracts/new"
@@ -108,8 +130,17 @@ export function Dashboard() {
             New Contract <ArrowRight size={16} />
           </Link>
         </div>
-        <CardBody>
-          {recent.length === 0 ? (
+        <CardBody className="min-h-[280px]">
+          {loading ? (
+            <div className="space-y-3">
+              {[0, 1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="h-12 rounded-lg border border-slate-100 bg-slate-50/80"
+                />
+              ))}
+            </div>
+          ) : recent.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500">
               No contracts yet.{' '}
               <Link to="/contracts/new" className="text-brand-600 hover:underline">
@@ -122,11 +153,11 @@ export function Dashboard() {
                 <Link
                   key={c.id}
                   to={`/contracts/${c.id}`}
-                  className="flex items-center justify-between rounded-lg border border-slate-100 px-4 py-3 hover:bg-slate-50"
+                  className="flex flex-col items-start gap-2 rounded-lg border border-slate-100 px-3 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:px-4"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <span className="font-medium text-slate-900">#{c.contract_no}</span>
-                    <span className="ml-3 text-sm text-slate-500">{c.contract_date}</span>
+                    <span className="ml-2 text-sm text-slate-500 sm:ml-3">{c.contract_date}</span>
                   </div>
                   <Badge label={c.status} />
                 </Link>

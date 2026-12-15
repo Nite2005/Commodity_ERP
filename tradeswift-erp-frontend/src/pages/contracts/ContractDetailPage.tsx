@@ -10,13 +10,16 @@ import { FormField, inputClass, Alert } from '../../components/Modal'
 import { formatDateDmy } from '../../lib/dates'
 import { downloadContractReportPdf } from '../../lib/contractPdf'
 import { ContractReport } from '../../components/ContractReport'
+import { DetailsSkeleton } from '../../components/Skeleton'
 import { useActiveUser } from '../../context/UserContext'
 
 function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex justify-between border-b border-slate-50 py-2.5 text-sm last:border-0">
-      <span className="text-slate-500">{label}</span>
-      <span className="font-medium text-slate-900 text-right max-w-[60%]">{value ?? '—'}</span>
+    <div className="grid grid-cols-[105px_1fr] items-baseline gap-2 border-b border-slate-100 py-1.5 text-[13px] last:border-0">
+      <span className="text-xs font-medium text-slate-500">{label}</span>
+      <span className="min-w-0 break-words font-medium text-slate-900">
+        {value ?? '—'}
+      </span>
     </div>
   )
 }
@@ -92,10 +95,17 @@ export function ContractDetailPage() {
   }
 
   if (error && !contract) return <Alert message={error} />
-  if (!contract) return <div className="py-12 text-center text-slate-500">Loading…</div>
+  if (!contract)
+    return (
+      <div className="mx-auto max-w-7xl">
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <DetailsSkeleton rows={8} />
+        </div>
+      </div>
+    )
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 print:max-w-none">
+    <div className="mx-auto max-w-7xl space-y-4 print:max-w-none">
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <Link
           to="/contracts"
@@ -130,17 +140,17 @@ export function ContractDetailPage() {
       )}
 
       <div className="print:hidden">
-        <div className="mb-2">
-          <h2 className="text-2xl font-bold text-slate-900">Contract #{contract.contract_no}</h2>
-          <p className="text-slate-500">
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="text-lg font-bold text-slate-900">Contract #{contract.contract_no}</h2>
+          <p className="text-xs font-medium text-slate-500">
             {formatDateDmy(contract.contract_date)} · {contract.contract_type}
           </p>
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-3">
           <Card className={isAdmin && contract.status !== 'CANCELLED' && contract.status !== 'CLOSED' ? 'lg:col-span-2' : 'lg:col-span-3'}>
             <CardHeader title="Contract Details" />
-            <CardBody className="grid gap-0 sm:grid-cols-2 sm:gap-x-8">
+            <CardBody className="grid gap-0 py-2 sm:grid-cols-2 sm:gap-x-6">
               <div>
                 <Row label="Company" value={contract.company_name} />
                 <Row label="Seller" value={contract.seller_name} />

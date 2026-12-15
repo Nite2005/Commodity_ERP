@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, RefreshCw, Eye, Pencil, Download, FileArchive, ArrowUpDown } from 'lucide-react'
+import { Plus, RefreshCw, Eye, Pencil, Download, FileArchive, ArrowUpDown, FileText } from 'lucide-react'
 import { contractsApi, mastersApi, reportsApi, ApiClientError } from '../../api/client'
 import type { Contract, Party } from '../../types'
 import { useSelectedCompany } from '../../context/SelectedCompanyContext'
-import { Card, CardBody, CardHeader } from '../../components/Card'
+import { Card, CardBody } from '../../components/Card'
+import { PageHeader } from '../../components/PageHeader'
 import { Button } from '../../components/Button'
 import { DataTable } from '../../components/DataTable'
+import { TableSkeleton } from '../../components/Skeleton'
 import { Badge } from '../../components/Badge'
 import { Alert } from '../../components/Modal'
-import { DateInputDmy } from '../../components/DateInputDmy'
+import { DateRangeFilter } from '../../components/DateRangeFilter'
 import { PartyMultiSelect } from '../../components/PartyMultiSelect'
 import { formatDateDmy } from '../../lib/dates'
 import {
@@ -150,61 +152,15 @@ export function ContractsPage() {
   }
 
   return (
-    <Card>
-      <CardHeader
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        icon={FileText}
         title="Contracts"
-        subtitle={
-          company ? `Contracts for ${company.name}` : 'Purchase / sales trade agreements'
+        description={
+          company ? `Contracts for ${company.name}` : 'Purchase and sales trade agreements'
         }
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <PartyMultiSelect
-              parties={parties}
-              selectedPartyIds={selectedPartyIds}
-              onChange={setSelectedPartyIds}
-              placeholder="Filter by Counterparty…"
-            />
-            <label className="flex items-center gap-1.5 text-sm text-slate-600">
-              <span className="whitespace-nowrap">From</span>
-              <DateInputDmy value={dateFrom} onChange={setDateFrom} />
-            </label>
-            <label className="flex items-center gap-1.5 text-sm text-slate-600">
-              <span className="whitespace-nowrap">To</span>
-              <DateInputDmy value={dateTo} onChange={setDateTo} />
-            </label>
-            {(dateFrom || dateTo) && (
-              <Button variant="ghost" size="sm" onClick={clearDates}>
-                Clear dates
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSortAsc(!sortAsc)}
-              title={sortAsc ? 'Sorted: Oldest first (Chronological)' : 'Sorted: Newest first'}
-            >
-              <ArrowUpDown size={14} className="mr-1" />
-              {sortAsc ? 'Oldest' : 'Newest'}
-            </Button>
-            <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeHistorical}
-                onChange={(e) => setIncludeHistorical(e.target.checked)}
-                className="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-              />
-              <span className="whitespace-nowrap">Include Inactive</span>
-            </label>
-            <select
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="">All statuses</option>
-              <option value="CONTRACT_OPEN">Open</option>
-              <option value="CLOSED">Closed</option>
-              <option value="CANCELLED">Cancelled</option>
-            </select>
+      >
+        <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" size="sm" onClick={load} disabled={loading} title="Reload contracts">
               <RefreshCw size={16} className={loading ? 'animate-spin text-brand-600' : ''} />
             </Button>
@@ -242,16 +198,65 @@ export function ContractsPage() {
               )
             )}
           </div>
-        }
-      />
+      </PageHeader>
+      <Card>
+      <div className="flex flex-col gap-2 border-b border-slate-100 bg-slate-50/60 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-4 sm:py-3.5">
+          <div className="min-w-0 sm:min-w-[150px] sm:flex-1">
+            <PartyMultiSelect
+              parties={parties}
+              selectedPartyIds={selectedPartyIds}
+              onChange={setSelectedPartyIds}
+              placeholder="Counterparty…"
+            />
+          </div>
+          <DateRangeFilter
+            from={dateFrom}
+            to={dateTo}
+            onFromChange={setDateFrom}
+            onToChange={setDateTo}
+            onClear={clearDates}
+          />
+          <select
+            className="filter-select"
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="">All statuses</option>
+            <option value="CONTRACT_OPEN">Open</option>
+            <option value="CLOSED">Closed</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+        <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-start">
+          <button
+            type="button"
+            onClick={() => setSortAsc(!sortAsc)}
+            title={sortAsc ? 'Sorted: Oldest first (Chronological)' : 'Sorted: Newest first'}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50"
+          >
+            <ArrowUpDown size={14} className="text-slate-400" />
+            {sortAsc ? 'Oldest first' : 'Newest first'}
+          </button>
+          <label className="inline-flex h-10 cursor-pointer select-none items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50">
+            <input
+              type="checkbox"
+              checked={includeHistorical}
+              onChange={(e) => setIncludeHistorical(e.target.checked)}
+              className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-brand-600"
+            />
+            <span className="whitespace-nowrap">Include Inactive</span>
+          </label>
+        </div>
+      </div>
       <CardBody>
         {!company && (
           <Alert message="Select a company in Masters → Company (checkbox) to view contracts." />
         )}
         {error && <Alert message={error} />}
-        {loading ? (
-          <div className="py-12 text-center text-sm text-slate-500">Loading…</div>
+        {loading && rows.length === 0 ? (
+          <TableSkeleton rows={8} columns={6} />
         ) : (
+          <div className={loading ? 'opacity-60 transition-opacity duration-150 pointer-events-none' : ''}>
           <DataTable
             columns={[
               {
@@ -328,8 +333,10 @@ export function ContractsPage() {
             rows={rows as unknown as Record<string, unknown>[]}
             emptyMessage="No contracts found. Create one to get started."
           />
+          </div>
         )}
       </CardBody>
-    </Card>
+      </Card>
+    </div>
   )
 }

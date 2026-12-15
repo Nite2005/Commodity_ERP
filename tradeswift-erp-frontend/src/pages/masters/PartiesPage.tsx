@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Pencil, Trash2, RefreshCw, Download, FileCheck, Lock, Upload, ShieldCheck, History, Power, PowerOff } from 'lucide-react'
+import { Plus, Pencil, Trash2, RefreshCw, Download, FileCheck, Lock, Upload, ShieldCheck, History, Power, PowerOff, Building2 } from 'lucide-react'
 import { mastersApi, ApiClientError } from '../../api/client'
 import type { CustomerType, Party } from '../../types'
 import { useSelectedCompany } from '../../context/SelectedCompanyContext'
-import { Card, CardBody, CardHeader } from '../../components/Card'
+import { Card, CardBody } from '../../components/Card'
+import { PageHeader } from '../../components/PageHeader'
 import { Button } from '../../components/Button'
 import { DataTable } from '../../components/DataTable'
 import { Modal, FormField, inputClass, Alert } from '../../components/Modal'
 import { Badge } from '../../components/Badge'
 import { ChangeLogModal } from '../../components/ChangeLogModal'
+import { TableSkeleton } from '../../components/Skeleton'
 import { BulkImportModal } from '../../components/BulkImportModal'
 import { useActiveUser } from '../../context/UserContext'
+import { useConfirm } from '../../components/ConfirmDialog'
 
 const emptyForm = () => ({
   name: '',
@@ -32,6 +35,7 @@ const emptyForm = () => ({
 export function PartiesPage() {
   const { company } = useSelectedCompany()
   const { isAdmin, currentUser } = useActiveUser()
+  const confirm = useConfirm()
   const [rows, setRows] = useState<Party[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -145,7 +149,13 @@ export function PartiesPage() {
       setChequeMsg('Access Denied: Employees can only view cancelled cheques. Deletion is restricted to Administrators.')
       return
     }
-    if (!editing || !window.confirm('Remove this cancelled cheque from the vault?')) return
+    if (!editing) return
+    const ok = await confirm({
+      title: 'Remove cancelled cheque?',
+      message: 'The uploaded cancelled cheque will be permanently removed from the vault for this party.',
+      confirmText: 'Remove',
+    })
+    if (!ok) return
     setChequeLoading(true)
     try {
       await mastersApi.parties.deleteCheque(editing.id, currentUser?.role || 'ADMIN')
@@ -219,7 +229,17 @@ export function PartiesPage() {
     }
   }
 
-  const handleToggleStatus = async (id: string) => {
+  const handleToggleStatus = async (id: string, isActive: boolean) => {
+    if (isActive) {
+      const ok = await confirm({
+        title: 'Deactivate party?',
+        message: 'This party will be marked inactive. You can reactivate it at any time.',
+        confirmText: 'Deactivate',
+        tone: 'warning',
+        icon: PowerOff,
+      })
+      if (!ok) return
+    }
     try {
       await mastersApi.parties.toggleStatus(id)
       await load()
@@ -229,9 +249,13 @@ export function PartiesPage() {
   }
 
   const handleDelete = async (id: string) => {
-    const confirmed = window.confirm(
-      'Are you sure you want to permanently delete this party? This action cannot be undone.'
-    )
+    const confirmed = await confirm({
+      title: 'Delete party permanently?',
+      message: isAdmin
+        ? 'This party will be permanently deleted. This action cannot be undone.'
+        : 'A permanent deletion request will be sent to an Administrator for approval.',
+      confirmText: isAdmin ? 'Delete' : 'Request deletion',
+    })
     if (!confirmed) return
     try {
       const res = await mastersApi.parties.remove(id, true)
@@ -251,15 +275,16 @@ export function PartiesPage() {
   }
 
   return (
-    <Card>
-      <CardHeader
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        icon={Building2}
         title="Party"
-        subtitle={
+        description={
           company
             ? `Parties for ${company.name}`
             : 'Clients and counterparties linked to the selected company'
         }
-        action={
+      >
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={load} disabled={loading} title="Reload parties">
               <RefreshCw size={16} className={loading ? 'animate-spin text-brand-600' : ''} />
@@ -281,8 +306,8 @@ export function PartiesPage() {
               </>
             )}
           </div>
-        }
-      />
+      </PageHeader>
+      <Card>
       <CardBody>
         {!company && !loading && (
           <Alert message="Select a company in Masters → Company (checkbox), then add parties." />
@@ -301,9 +326,10 @@ export function PartiesPage() {
         {error && !modalOpen && <Alert message={error} />}
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-slate-500">Loading…</div>
+          <TableSkeleton rows={6} columns={6} />
         ) : (
           <DataTable
+            mobileTitleKey="name"
             columns={[
               { key: 'party_code', label: 'Code' },
               {
@@ -397,7 +423,7 @@ export function PartiesPage() {
                         <Pencil size={16} />
                       </button>
                       <button
-                        onClick={() => handleToggleStatus(party.id)}
+                        onClick={() => handleToggleStatus(party.id, party.is_active)}
                         className={`rounded p-1.5 transition-colors ${
                           party.is_active
                             ? 'text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50'
@@ -429,6 +455,16 @@ export function PartiesPage() {
         title={editing ? 'Edit Party' : 'New Party'}
         onClose={() => setModalOpen(false)}
         wide
+        footer={
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={save} disabled={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+        }
       >
         {error && modalOpen && (
           <div className="mb-4">
@@ -662,14 +698,6 @@ export function PartiesPage() {
             </div>
           )}
         </div>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="secondary" onClick={() => setModalOpen(false)}>
-            Cancel
-          </Button>
-          <Button onClick={save} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </div>
       </Modal>
 
       <ChangeLogModal
@@ -689,5 +717,6 @@ export function PartiesPage() {
         onSuccess={load}
       />
     </Card>
+    </div>
   )
 }

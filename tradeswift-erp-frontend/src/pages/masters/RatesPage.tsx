@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2, RefreshCw, ShieldCheck, History, Upload, Power, PowerOff } from 'lucide-react'
+import { Plus, Pencil, Trash2, RefreshCw, ShieldCheck, History, Upload, Power, PowerOff, TrendingUp } from 'lucide-react'
 import { mastersApi, ApiClientError } from '../../api/client'
 import { ChangeLogModal } from '../../components/ChangeLogModal'
 import { BulkImportModal } from '../../components/BulkImportModal'
+import { TableSkeleton } from '../../components/Skeleton'
+import { PageHeader } from '../../components/PageHeader'
 import type {
   Commodity,
   CustomerType,
@@ -12,16 +14,18 @@ import type {
   RateMaster,
   RateType,
 } from '../../types'
-import { Card, CardBody, CardHeader } from '../../components/Card'
+import { Card, CardBody } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { DataTable } from '../../components/DataTable'
 import { Modal, FormField, inputClass, Alert } from '../../components/Modal'
 import { Badge } from '../../components/Badge'
 import { useActiveUser } from '../../context/UserContext'
+import { useConfirm } from '../../components/ConfirmDialog'
 import { useSelectedCompany } from '../../context/SelectedCompanyContext'
 
 export function RatesPage() {
   const { isAdmin } = useActiveUser()
+  const confirm = useConfirm()
   const { company } = useSelectedCompany()
   const [rows, setRows] = useState<RateMaster[]>([])
   const [parties, setParties] = useState<Party[]>([])
@@ -142,7 +146,17 @@ export function RatesPage() {
     }
   }
 
-  const handleToggleStatus = async (id: string) => {
+  const handleToggleStatus = async (id: string, isActive: boolean) => {
+    if (isActive) {
+      const ok = await confirm({
+        title: 'Deactivate billing rate?',
+        message: 'This billing rate will be marked inactive. You can reactivate it at any time.',
+        confirmText: 'Deactivate',
+        tone: 'warning',
+        icon: PowerOff,
+      })
+      if (!ok) return
+    }
     try {
       await mastersApi.rates.toggleStatus(id)
       await load()
@@ -152,9 +166,13 @@ export function RatesPage() {
   }
 
   const handleDelete = async (id: string) => {
-    const confirmed = window.confirm(
-      'Are you sure you want to permanently delete this billing rate? This action cannot be undone.'
-    )
+    const confirmed = await confirm({
+      title: 'Delete billing rate permanently?',
+      message: isAdmin
+        ? 'This billing rate will be permanently deleted. This action cannot be undone.'
+        : 'A permanent deletion request will be sent to an Administrator for approval.',
+      confirmText: isAdmin ? 'Delete' : 'Request deletion',
+    })
     if (!confirmed) return
     try {
       const res = await mastersApi.rates.remove(id, true)
@@ -180,11 +198,12 @@ export function RatesPage() {
   }
 
   return (
-    <Card>
-      <CardHeader
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        icon={TrendingUp}
         title="Billing Rate"
-        subtitle="Party + commodity default billing rates (fixed or percentage) and brokerage"
-        action={
+        description="Party and commodity default billing rates (fixed or percentage) and brokerage."
+      >
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={load} disabled={loading} title="Reload billing rates">
               <RefreshCw size={16} className={loading ? 'animate-spin text-brand-600' : ''} />
@@ -205,12 +224,12 @@ export function RatesPage() {
               </>
             )}
           </div>
-        }
-      />
+      </PageHeader>
+      <Card>
       <CardBody>
         {error && !modalOpen && <Alert message={error} />}
         {loading ? (
-          <div className="py-12 text-center text-sm text-slate-500">Loading…</div>
+          <TableSkeleton rows={6} columns={6} />
         ) : (
           <DataTable
             columns={[
@@ -309,7 +328,7 @@ export function RatesPage() {
                         <Pencil size={16} />
                       </button>
                       <button
-                        onClick={() => handleToggleStatus(rateItem.id)}
+                        onClick={() => handleToggleStatus(rateItem.id, rateItem.is_active)}
                         className={`rounded p-1.5 transition-colors ${
                           rateItem.is_active
                             ? 'text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50'
@@ -341,6 +360,16 @@ export function RatesPage() {
         title={editing ? 'Edit Billing Rate' : 'New Billing Rate'}
         onClose={() => setModalOpen(false)}
         wide
+        footer={
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={save} disabled={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+        }
       >
         {error && modalOpen && (
           <div className="mb-4">
@@ -476,14 +505,6 @@ export function RatesPage() {
           </FormField>
 
         </div>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="secondary" onClick={() => setModalOpen(false)}>
-            Cancel
-          </Button>
-          <Button onClick={save} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </div>
       </Modal>
 
       <ChangeLogModal
@@ -503,5 +524,6 @@ export function RatesPage() {
         onSuccess={load}
       />
     </Card>
+    </div>
   )
 }

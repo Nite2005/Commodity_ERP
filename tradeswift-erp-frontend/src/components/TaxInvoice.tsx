@@ -190,7 +190,7 @@ export function TaxInvoice({ bill }: TaxInvoiceProps) {
   return (
     <article
       id="tax-invoice"
-      className="mx-auto max-w-[210mm] bg-white text-black p-8 font-mono text-[11px] leading-tight shadow-sm ring-1 ring-slate-200 print:shadow-none print:ring-0 print:p-2"
+      className="mx-auto w-full max-w-[210mm] overflow-x-auto overscroll-x-contain bg-white p-3 font-mono text-[11px] leading-tight text-black shadow-sm ring-1 ring-slate-200 sm:p-6 print:overflow-visible print:p-2 print:shadow-none print:ring-0"
       style={{ fontFamily: "'Courier New', Courier, monospace" }}
     >
       {/* 1. TOP HEADER BAND */}
