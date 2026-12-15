@@ -194,6 +194,7 @@ class Contract(Base, AuditMixin):
     commodity_id: Mapped[str] = mapped_column(String(36), ForeignKey("commodities.id"), nullable=False)
     quality_allowance: Mapped[str | None] = mapped_column(String(1000))
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ship_to_details: Mapped[str | None] = mapped_column(Text, nullable=True)
     packing: Mapped[str] = mapped_column(String(100), nullable=False)
     qty_low: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
     qty_high: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)

@@ -329,6 +329,10 @@ def _migrate_contracts_table() -> None:
             conn.execute(text("ALTER TABLE contracts ADD COLUMN notes TEXT"))
             cols.add("notes")
 
+        if "ship_to_details" not in cols:
+            conn.execute(text("ALTER TABLE contracts ADD COLUMN ship_to_details TEXT"))
+            cols.add("ship_to_details")
+
         if "broker_rate_type" not in cols:
             conn.execute(text("ALTER TABLE contracts ADD COLUMN broker_rate_type VARCHAR(20) DEFAULT 'FIXED'"))
             cols.add("broker_rate_type")

@@ -33,6 +33,7 @@ const emptyForm = () => ({
   broker_rate: '0',
   tax_id: '',
   notes: '',
+  ship_to_details: '',
 })
 
 export function ContractFormPage() {
@@ -123,6 +124,7 @@ export function ContractFormPage() {
           broker_rate: String(c.broker_rate ?? 0),
           tax_id: c.tax_id,
           notes: c.notes ?? '',
+          ship_to_details: c.ship_to_details ?? '',
         })
       } catch (e) {
         if (!cancelled) {
@@ -160,6 +162,7 @@ export function ContractFormPage() {
       commodity_id: form.commodity_id,
       quality_allowance: null,
       notes: form.notes?.trim() || null,
+      ship_to_details: form.ship_to_details?.trim() || null,
       packing: 'NA',
       qty_low: Number(form.qty_low),
       qty_high: Number(form.qty_high),
@@ -215,7 +218,7 @@ export function ContractFormPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="mx-auto max-w-4xl space-y-6">
       <Link
         to={isEdit && id ? `/contracts/${id}` : '/contracts'}
         className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-800"
@@ -356,28 +359,30 @@ export function ContractFormPage() {
                     {form.qty_unit === 'BAGS' && <option value="BAGS">BAGS (Legacy)</option>}
                   </select>
                 </FormField>
-                <FormField label="Rate" required>
-                  <input
-                    type="number"
-                    step="0.01"
-                    className={inputClass}
-                    value={form.rate}
-                    onChange={(e) => set('rate', e.target.value)}
-                    required
-                  />
-                </FormField>
-                <FormField label="Rate Unit" required>
-                  <select
-                    className={inputClass}
-                    value={form.rate_unit || 'MT'}
-                    onChange={(e) => set('rate_unit', e.target.value)}
-                  >
-                    <option value="MT">MT</option>
-                    <option value="KGS">KGS</option>
-                    <option value="QUINTAL">QUINTAL</option>
-                    {form.rate_unit === 'BAGS' && <option value="BAGS">BAGS (Legacy)</option>}
-                  </select>
-                </FormField>
+                <div className="grid grid-cols-2 gap-2">
+                  <FormField label="Rate" required>
+                    <input
+                      type="number"
+                      step="0.01"
+                      className={inputClass}
+                      value={form.rate}
+                      onChange={(e) => set('rate', e.target.value)}
+                      required
+                    />
+                  </FormField>
+                  <FormField label="Rate Unit" required>
+                    <select
+                      className={inputClass}
+                      value={form.rate_unit || 'MT'}
+                      onChange={(e) => set('rate_unit', e.target.value)}
+                    >
+                      <option value="MT">MT</option>
+                      <option value="KGS">KGS</option>
+                      <option value="QUINTAL">QUINTAL</option>
+                      {form.rate_unit === 'BAGS' && <option value="BAGS">BAGS (Legacy)</option>}
+                    </select>
+                  </FormField>
+                </div>
               </div>
             </section>
 
@@ -385,7 +390,7 @@ export function ContractFormPage() {
               <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-400">
                 Payment & Despatch
               </h3>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <FormField label="Payment Term">
                   <select className={inputClass} value={form.payment_term_id} onChange={(e) => set('payment_term_id', e.target.value)}>
                     <option value="">Optional…</option>
@@ -415,6 +420,26 @@ export function ContractFormPage() {
 
             <section>
               <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-400">
+                Ship To Details
+              </h3>
+              <div className="grid gap-4">
+                <FormField
+                  label="Ship To"
+                  hint="Delivery / consignee address and contact details shown on the Contract Note."
+                >
+                  <textarea
+                    rows={3}
+                    className={inputClass}
+                    value={form.ship_to_details}
+                    onChange={(e) => set('ship_to_details', e.target.value)}
+                    placeholder="e.g. M/s ABC Mills, Plot 12 Industrial Area, Tonk Road, Jaipur – 302022. Contact: 98XXXXXX"
+                  />
+                </FormField>
+              </div>
+            </section>
+
+            <section>
+              <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-400">
                 Transaction Notes & Operational Remarks
               </h3>
               <div className="grid gap-4">
@@ -433,20 +458,11 @@ export function ContractFormPage() {
               </div>
             </section>
 
-            <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end">
-              <Link
-                to={isEdit && id ? `/contracts/${id}` : '/contracts'}
-                className="w-full sm:w-auto"
-              >
-                <Button type="button" variant="secondary" className="w-full sm:w-auto">
-                  Cancel
-                </Button>
+            <div className="flex justify-end gap-3 border-t border-slate-100 pt-6">
+              <Link to={isEdit && id ? `/contracts/${id}` : '/contracts'}>
+                <Button type="button" variant="secondary">Cancel</Button>
               </Link>
-              <Button
-                type="submit"
-                className="w-full sm:w-auto"
-                disabled={saving || !form.company_id || brokers.length === 0}
-              >
+              <Button type="submit" disabled={saving || !form.company_id || brokers.length === 0}>
                 {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Create Contract'}
               </Button>
             </div>

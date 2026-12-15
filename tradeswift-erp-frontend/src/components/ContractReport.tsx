@@ -1,5 +1,4 @@
 import type { ContractDetail } from '../types'
-import { formatInr } from '../lib/invoice'
 import { formatDateDmy } from '../lib/dates'
 
 interface ContractReportProps {
@@ -10,16 +9,53 @@ function Field({ label, value }: { label: string; value?: string | number | null
   return (
     <div className="border-b border-slate-100 py-2">
       <div className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">{label}</div>
-      <div className="mt-0.5 text-sm font-medium text-slate-900">{value ?? '—'}</div>
+      <div className="mt-0.5 text-sm font-medium text-slate-900 whitespace-pre-wrap">{value ?? '—'}</div>
     </div>
   )
 }
 
-export function ContractReport({ contract }: ContractReportProps) {
-  const qtyRange = `${contract.qty_low} – ${contract.qty_high} ${contract.qty_unit}`
-  const finalQty =
-    contract.final_qty != null ? `${contract.final_qty} ${contract.qty_unit}` : '—'
+function formatBankDetails(
+  bankName?: string | null,
+  accountNo?: string | null,
+  ifsc?: string | null,
+): string | null {
+  const parts: string[] = []
+  if (bankName?.trim()) parts.push(bankName.trim())
+  if (accountNo?.trim()) parts.push(`A/c ${accountNo.trim()}`)
+  if (ifsc?.trim()) parts.push(`IFSC ${ifsc.trim()}`)
+  return parts.length ? parts.join(' · ') : null
+}
 
+function PartyBlock({
+  title,
+  name,
+  address,
+  gstTin,
+  bankName,
+  accountNo,
+  ifscCode,
+}: {
+  title: string
+  name?: string | null
+  address?: string | null
+  gstTin?: string | null
+  bankName?: string | null
+  accountNo?: string | null
+  ifscCode?: string | null
+}) {
+  const bank = formatBankDetails(bankName, accountNo, ifscCode)
+  return (
+    <section>
+      <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">{title}</h2>
+      <Field label="Name" value={name} />
+      <Field label="Address" value={address} />
+      <Field label="GSTIN" value={gstTin} />
+      <Field label="Bank Details" value={bank} />
+    </section>
+  )
+}
+
+export function ContractReport({ contract }: ContractReportProps) {
   const companyName = contract.company_name || 'Trading Company'
   const companyAddress = contract.company_address || ''
   const companyGstin = contract.company_gstin || ''
@@ -53,7 +89,7 @@ export function ContractReport({ contract }: ContractReportProps) {
           </div>
           <div className="text-right">
             <div className="inline-block rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold uppercase tracking-widest">
-              Contract Report
+              Contract Note
             </div>
             <dl className="mt-4 space-y-1 text-sm">
               <div className="flex justify-end gap-3">
@@ -64,14 +100,6 @@ export function ContractReport({ contract }: ContractReportProps) {
                 <dt className="text-slate-400">Date</dt>
                 <dd className="font-semibold">{formatDateDmy(contract.contract_date)}</dd>
               </div>
-              <div className="flex justify-end gap-3">
-                <dt className="text-slate-400">Type</dt>
-                <dd className="font-semibold">{contract.contract_type}</dd>
-              </div>
-              <div className="flex justify-end gap-3">
-                <dt className="text-slate-400">Status</dt>
-                <dd className="font-semibold">{contract.status}</dd>
-              </div>
             </dl>
           </div>
         </div>
@@ -79,13 +107,32 @@ export function ContractReport({ contract }: ContractReportProps) {
 
       <div className="px-8 py-6">
         <div className="grid gap-6 border-b border-slate-200 pb-6 sm:grid-cols-2">
+          <PartyBlock
+            title="Seller"
+            name={contract.seller_name}
+            address={contract.seller_address}
+            gstTin={contract.seller_gst_tin}
+            bankName={contract.seller_bank_name}
+            accountNo={contract.seller_account_no}
+            ifscCode={contract.seller_ifsc_code}
+          />
+          <PartyBlock
+            title="Buyer"
+            name={contract.buyer_name}
+            address={contract.buyer_address}
+            gstTin={contract.buyer_gst_tin}
+            bankName={contract.buyer_bank_name}
+            accountNo={contract.buyer_account_no}
+            ifscCode={contract.buyer_ifsc_code}
+          />
+        </div>
+
+        <div className="mt-6 grid gap-6 border-b border-slate-200 pb-6 sm:grid-cols-2">
           <section>
             <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              Parties
+              Ship To Details
             </h2>
-            <Field label="Company" value={contract.company_name} />
-            <Field label="Seller" value={contract.seller_name} />
-            <Field label="Buyer" value={contract.buyer_name} />
+            <Field label="Ship To" value={contract.ship_to_details} />
             {contract.is_nominee && <Field label="Nominee" value="Yes" />}
           </section>
           <section>
@@ -97,29 +144,6 @@ export function ContractReport({ contract }: ContractReportProps) {
             {contract.quality_allowance && (
               <Field label="Quality Allowance" value={contract.quality_allowance} />
             )}
-          </section>
-        </div>
-
-        <div className="mt-6 grid gap-6 border-b border-slate-200 pb-6 sm:grid-cols-2">
-          <section>
-            <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              Quantity & Rate
-            </h2>
-            <Field label="Quantity Range" value={qtyRange} />
-            <Field label="Final Quantity" value={finalQty} />
-            <Field label="Rate" value={`${formatInr(contract.rate)} / ${contract.rate_unit || contract.qty_unit}`} />
-            <Field label="Currency" value={contract.currency} />
-          </section>
-          <section>
-            <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              Terms
-            </h2>
-            <Field label="Tax" value={contract.tax_name} />
-            <Field label="Payment Term" value={contract.payment_term_name} />
-            <Field
-              label="Despatch Period"
-              value={`${formatDateDmy(contract.despatch_from)} → ${formatDateDmy(contract.despatch_to)}`}
-            />
           </section>
         </div>
 
@@ -150,7 +174,7 @@ export function ContractReport({ contract }: ContractReportProps) {
             </div>
           </div>
           <p className="mt-8 text-center text-[10px] text-slate-400">
-            Contract report generated for {companyName}
+            Contract note generated for {companyName}
             {companyPhone ? ` · Contact: ${companyPhone}` : ''}
           </p>
         </footer>

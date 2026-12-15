@@ -131,12 +131,25 @@ def add_rate_master_rate_type(conn) -> str:
     return "OK    added rate_masters.rate_type"
 
 
+def add_contract_ship_to_details(conn) -> str:
+    inspector = inspect(conn)
+    if "contracts" not in inspector.get_table_names():
+        return "SKIP  contracts table missing"
+
+    cols = _table_columns(conn, "contracts")
+    if "ship_to_details" in cols:
+        return "SKIP  contracts.ship_to_details already exists"
+    conn.execute(text("ALTER TABLE contracts ADD COLUMN ship_to_details TEXT"))
+    return "OK    added contracts.ship_to_details"
+
+
 MIGRATIONS = [
     ("001_add_party_bank_name", add_party_bank_name),
     ("002_add_company_is_selected", add_company_is_selected),
     ("003_add_contract_billed_qty", add_contract_billed_qty),
     ("004_nullable_bill_line_despatch", nullable_bill_line_despatch),
     ("005_add_rate_master_rate_type", add_rate_master_rate_type),
+    ("006_add_contract_ship_to_details", add_contract_ship_to_details),
 ]
 
 

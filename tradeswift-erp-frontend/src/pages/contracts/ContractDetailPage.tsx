@@ -10,14 +10,13 @@ import { FormField, inputClass, Alert } from '../../components/Modal'
 import { formatDateDmy } from '../../lib/dates'
 import { downloadContractReportPdf } from '../../lib/contractPdf'
 import { ContractReport } from '../../components/ContractReport'
-import { DetailsSkeleton } from '../../components/Skeleton'
 import { useActiveUser } from '../../context/UserContext'
 
 function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="grid grid-cols-[105px_1fr] items-baseline gap-2 border-b border-slate-100 py-1.5 text-[13px] last:border-0">
-      <span className="text-xs font-medium text-slate-500">{label}</span>
-      <span className="min-w-0 break-words font-medium text-slate-900">
+    <div className="flex justify-between gap-4 border-b border-slate-50 py-2.5 text-sm last:border-0">
+      <span className="shrink-0 text-slate-500">{label}</span>
+      <span className="font-medium text-slate-900 text-right max-w-[65%] whitespace-pre-wrap break-words">
         {value ?? '—'}
       </span>
     </div>
@@ -88,24 +87,17 @@ export function ContractDetailPage() {
     try {
       await downloadContractReportPdf(contract)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to download contract report')
+      setError(e instanceof Error ? e.message : 'Failed to download contract note')
     } finally {
       setDownloading(false)
     }
   }
 
   if (error && !contract) return <Alert message={error} />
-  if (!contract)
-    return (
-      <div className="mx-auto max-w-7xl">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <DetailsSkeleton rows={8} />
-        </div>
-      </div>
-    )
+  if (!contract) return <div className="py-12 text-center text-slate-500">Loading…</div>
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 print:max-w-none">
+    <div className="mx-auto max-w-5xl space-y-6 print:max-w-none">
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <Link
           to="/contracts"
@@ -117,7 +109,7 @@ export function ContractDetailPage() {
           {error && <span className="text-sm text-red-600">{error}</span>}
           <Button variant="secondary" size="sm" onClick={handleDownload} disabled={downloading}>
             <Download size={16} />
-            {downloading ? 'Downloading…' : 'Download Report'}
+            {downloading ? 'Downloading…' : 'Download Note'}
           </Button>
           <Button variant="secondary" size="sm" onClick={() => window.print()}>
             <Printer size={16} /> Print
@@ -140,21 +132,42 @@ export function ContractDetailPage() {
       )}
 
       <div className="print:hidden">
-        <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-lg font-bold text-slate-900">Contract #{contract.contract_no}</h2>
-          <p className="text-xs font-medium text-slate-500">
+        <div className="mb-2">
+          <h2 className="text-2xl font-bold text-slate-900">Contract #{contract.contract_no}</h2>
+          <p className="text-slate-500">
             {formatDateDmy(contract.contract_date)} · {contract.contract_type}
           </p>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <Card className={isAdmin && contract.status !== 'CANCELLED' && contract.status !== 'CLOSED' ? 'lg:col-span-2' : 'lg:col-span-3'}>
             <CardHeader title="Contract Details" />
-            <CardBody className="grid gap-0 py-2 sm:grid-cols-2 sm:gap-x-6">
+            <CardBody className="grid gap-0 sm:grid-cols-2 sm:gap-x-8">
               <div>
                 <Row label="Company" value={contract.company_name} />
                 <Row label="Seller" value={contract.seller_name} />
+                <Row label="Seller Address" value={contract.seller_address} />
+                <Row label="Seller GSTIN" value={contract.seller_gst_tin} />
+                <Row
+                  label="Seller Bank"
+                  value={
+                    [contract.seller_bank_name, contract.seller_account_no && `A/c ${contract.seller_account_no}`, contract.seller_ifsc_code && `IFSC ${contract.seller_ifsc_code}`]
+                      .filter(Boolean)
+                      .join(' · ') || null
+                  }
+                />
                 <Row label="Buyer" value={contract.buyer_name} />
+                <Row label="Buyer Address" value={contract.buyer_address} />
+                <Row label="Buyer GSTIN" value={contract.buyer_gst_tin} />
+                <Row
+                  label="Buyer Bank"
+                  value={
+                    [contract.buyer_bank_name, contract.buyer_account_no && `A/c ${contract.buyer_account_no}`, contract.buyer_ifsc_code && `IFSC ${contract.buyer_ifsc_code}`]
+                      .filter(Boolean)
+                      .join(' · ') || null
+                  }
+                />
+                <Row label="Ship To" value={contract.ship_to_details} />
                 <Row label="Commodity" value={contract.commodity_name} />
                 <Row label="Short Name" value={contract.commodity_short_name} />
               </div>
@@ -247,7 +260,7 @@ export function ContractDetailPage() {
         </Card>
       </div>
 
-      {/* Formal Contract Report rendered exclusively during Print */}
+      {/* Formal Contract Note rendered exclusively during Print */}
       <div className="print-only">
         <ContractReport contract={contract} />
       </div>

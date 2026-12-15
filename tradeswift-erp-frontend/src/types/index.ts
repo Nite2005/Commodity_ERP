@@ -182,6 +182,7 @@ export interface Contract {
   commodity_id: string
   quality_allowance: string | null
   notes?: string | null
+  ship_to_details?: string | null
   packing: string
   qty_low: number
   qty_high: number
@@ -216,7 +217,17 @@ export interface ContractDetail extends Contract {
   company_gstin?: string | null
   company_phone?: string | null
   seller_name?: string | null
+  seller_address?: string | null
+  seller_gst_tin?: string | null
+  seller_bank_name?: string | null
+  seller_account_no?: string | null
+  seller_ifsc_code?: string | null
   buyer_name?: string | null
+  buyer_address?: string | null
+  buyer_gst_tin?: string | null
+  buyer_bank_name?: string | null
+  buyer_account_no?: string | null
+  buyer_ifsc_code?: string | null
   commodity_name?: string | null
   commodity_short_name?: string | null
   tax_name?: string | null

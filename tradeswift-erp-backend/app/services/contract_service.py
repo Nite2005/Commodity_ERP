@@ -6,10 +6,23 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Broker, Commodity, Company, Contract, Party, PaymentTerm, Tax, Unit
-from app.models.enums import ContractStatus, ContractType
+from app.models.enums import ContractStatus, ContractType, RateType
 from app.schemas.contract import ContractCreate, ContractUpdate, PrintOptions
 from app.services.sequence_service import SequenceService
 from app.utils.ids import as_db_id, db_get
+
+
+def _format_party_address(party: Party | None) -> str | None:
+    if not party:
+        return None
+    parts = [
+        (party.address_line or "").strip(),
+        (party.city or "").strip(),
+        (party.state or "").strip(),
+        (party.pincode or "").strip(),
+    ]
+    line = ", ".join(p for p in parts if p)
+    return line or None
 
 
 class ContractService:
@@ -110,6 +123,7 @@ class ContractService:
             commodity_id=str(commodity.id),
             quality_allowance=quality,
             notes=payload.notes,
+            ship_to_details=payload.ship_to_details,
             packing=(payload.packing or "NA").strip(),
             qty_low=payload.qty_low,
             qty_high=payload.qty_high,
@@ -278,10 +292,22 @@ class ContractService:
 
     @staticmethod
     def to_detail(contract: Contract) -> dict:
+        seller = contract.seller
+        buyer = contract.buyer
         return {
             **{c.name: getattr(contract, c.name) for c in contract.__table__.columns},
-            "seller_name": contract.seller.name if contract.seller else None,
-            "buyer_name": contract.buyer.name if contract.buyer else None,
+            "seller_name": seller.name if seller else None,
+            "seller_address": _format_party_address(seller),
+            "seller_gst_tin": seller.gst_tin if seller else None,
+            "seller_bank_name": seller.bank_name if seller else None,
+            "seller_account_no": seller.account_no if seller else None,
+            "seller_ifsc_code": seller.ifsc_code if seller else None,
+            "buyer_name": buyer.name if buyer else None,
+            "buyer_address": _format_party_address(buyer),
+            "buyer_gst_tin": buyer.gst_tin if buyer else None,
+            "buyer_bank_name": buyer.bank_name if buyer else None,
+            "buyer_account_no": buyer.account_no if buyer else None,
+            "buyer_ifsc_code": buyer.ifsc_code if buyer else None,
             "company_name": contract.company.name if contract.company else None,
             "company_address": contract.company.address if contract.company else None,
             "company_gstin": contract.company.gst_tin if contract.company else None,

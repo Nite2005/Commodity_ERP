@@ -28,6 +28,7 @@ class ContractCreate(BaseModel):
     commodity_id: UUID
     quality_allowance: str | None = Field(default=None, max_length=1000)
     notes: str | None = None
+    ship_to_details: str | None = None
     packing: str = Field(default="NA", max_length=100)
     qty_low: Decimal = Field(gt=0)
     qty_high: Decimal = Field(gt=0)
@@ -65,6 +66,7 @@ class ContractUpdate(BaseModel):
     commodity_id: UUID | None = None
     quality_allowance: str | None = Field(default=None, max_length=1000)
     notes: str | None = None
+    ship_to_details: str | None = None
     packing: str | None = Field(default=None, max_length=100)
     qty_low: Decimal | None = Field(default=None, gt=0)
     qty_high: Decimal | None = Field(default=None, gt=0)
@@ -99,6 +101,7 @@ class ContractResponse(ORMModel):
     commodity_id: UUID
     quality_allowance: str | None
     notes: str | None = None
+    ship_to_details: str | None = None
     packing: str | None = None
     qty_low: Decimal
     qty_high: Decimal
@@ -133,7 +136,17 @@ class ContractDetailResponse(ContractResponse):
     company_gstin: str | None = None
     company_phone: str | None = None
     seller_name: str | None = None
+    seller_address: str | None = None
+    seller_gst_tin: str | None = None
+    seller_bank_name: str | None = None
+    seller_account_no: str | None = None
+    seller_ifsc_code: str | None = None
     buyer_name: str | None = None
+    buyer_address: str | None = None
+    buyer_gst_tin: str | None = None
+    buyer_bank_name: str | None = None
+    buyer_account_no: str | None = None
+    buyer_ifsc_code: str | None = None
     commodity_name: str | None = None
     commodity_short_name: str | None = None
     tax_name: str | None = None

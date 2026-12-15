@@ -116,7 +116,7 @@ export function ContractsPage() {
           ? e.message
           : e instanceof Error
             ? e.message
-            : 'Failed to download contract report',
+            : 'Failed to download contract note',
       )
     } finally {
       setDownloadingId(null)
@@ -143,7 +143,7 @@ export function ContractsPage() {
           ? e.message
           : e instanceof Error
             ? e.message
-            : 'Failed to download contract reports ZIP',
+            : 'Failed to download contract notes ZIP',
       )
     } finally {
       setDownloadingZip(false)
@@ -179,7 +179,7 @@ export function ContractsPage() {
               size="sm"
               onClick={handleDownloadAllReports}
               disabled={!company || downloadingZip || rows.length === 0}
-              title="Download all contract report PDFs as ZIP"
+              title="Download all contract note PDFs as ZIP"
             >
               <FileArchive size={16} />
               {downloadingZip ? zipProgress || 'ZIP…' : 'All Reports'}
@@ -304,7 +304,7 @@ export function ContractsPage() {
                     <button
                       type="button"
                       className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-600 disabled:opacity-50"
-                      title="Download contract report PDF"
+                      title="Download contract note PDF"
                       disabled={downloadingId === (r.id as string) || downloadingZip}
                       onClick={() => handleDownloadReport(r.id as string)}
                     >

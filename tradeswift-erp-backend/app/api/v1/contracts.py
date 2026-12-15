@@ -137,6 +137,7 @@ def update_contract(
         "despatch_from": "Despatch From Date",
         "despatch_to": "Despatch To Date",
         "notes": "Notes / Terms",
+        "ship_to_details": "Ship To Details",
     }
     diffs = {}
     for f, new_val in data.items():
