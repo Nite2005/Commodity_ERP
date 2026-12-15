@@ -197,6 +197,22 @@ aside nav::-webkit-scrollbar-thumb:hover {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+
+  #contract-report header,
+  #contract-report header * {
+    color: inherit;
+  }
+}
+
+/* Contract Note header: keep company name readable on dark background */
+#contract-report > header {
+  color: #ffffff;
+}
+
+#contract-report > header h1,
+#contract-report > header h2,
+#contract-report > header h3 {
+  color: #ffffff !important;
 }
 
 /* Row action icon buttons inside tables (edit / delete / toggle) */

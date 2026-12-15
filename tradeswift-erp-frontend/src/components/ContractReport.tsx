@@ -69,36 +69,48 @@ export function ContractReport({ contract }: ContractReportProps) {
       <header className="border-b-4 border-brand-600 bg-gradient-to-r from-slate-900 to-slate-800 px-8 py-6 text-white print:bg-slate-900 print:text-white">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-300">
+            <div
+              className="text-xs font-semibold uppercase tracking-[0.2em]"
+              style={{ color: '#fcd34d' }}
+            >
               Physical Commodity Trading Contract
             </div>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{companyName}</h1>
-            <div className="mt-2 max-w-md text-sm leading-relaxed text-slate-300">
-              {companyAddress && <p>{companyAddress}</p>}
+            <div
+              className="mt-1 text-2xl font-bold tracking-tight"
+              style={{ color: '#ffffff' }}
+            >
+              {companyName}
+            </div>
+            <div className="mt-2 max-w-md text-sm leading-relaxed" style={{ color: '#cbd5e1' }}>
+              {companyAddress && <p style={{ color: '#cbd5e1' }}>{companyAddress}</p>}
               {companyGstin && (
-                <p>
-                  GSTIN: <span className="font-mono text-white">{companyGstin}</span>
+                <p style={{ color: '#cbd5e1' }}>
+                  GSTIN: <span className="font-mono" style={{ color: '#ffffff' }}>{companyGstin}</span>
                 </p>
               )}
               {companyPhone && (
-                <p>
-                  Phone: <span className="text-white">{companyPhone}</span>
+                <p style={{ color: '#cbd5e1' }}>
+                  Phone: <span style={{ color: '#ffffff' }}>{companyPhone}</span>
                 </p>
               )}
             </div>
           </div>
-          <div className="text-right">
-            <div className="inline-block rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold uppercase tracking-widest">
+          <div className="text-right" style={{ color: '#ffffff' }}>
+            <div className="inline-block rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold uppercase tracking-widest text-white">
               Contract Note
             </div>
             <dl className="mt-4 space-y-1 text-sm">
               <div className="flex justify-end gap-3">
-                <dt className="text-slate-400">Contract No.</dt>
-                <dd className="font-mono font-semibold">{contract.contract_no}</dd>
+                <dt style={{ color: '#94a3b8' }}>Contract No.</dt>
+                <dd className="font-mono font-semibold" style={{ color: '#ffffff' }}>
+                  {contract.contract_no}
+                </dd>
               </div>
               <div className="flex justify-end gap-3">
-                <dt className="text-slate-400">Date</dt>
-                <dd className="font-semibold">{formatDateDmy(contract.contract_date)}</dd>
+                <dt style={{ color: '#94a3b8' }}>Date</dt>
+                <dd className="font-semibold" style={{ color: '#ffffff' }}>
+                  {formatDateDmy(contract.contract_date)}
+                </dd>
               </div>
             </dl>
           </div>
