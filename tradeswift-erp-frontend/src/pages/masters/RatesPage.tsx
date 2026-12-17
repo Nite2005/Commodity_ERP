@@ -21,12 +21,10 @@ import { Modal, FormField, inputClass, Alert } from '../../components/Modal'
 import { Badge } from '../../components/Badge'
 import { useActiveUser } from '../../context/UserContext'
 import { useConfirm } from '../../components/ConfirmDialog'
-import { useSelectedCompany } from '../../context/SelectedCompanyContext'
 
 export function RatesPage() {
   const { isAdmin } = useActiveUser()
   const confirm = useConfirm()
-  const { company } = useSelectedCompany()
   const [rows, setRows] = useState<RateMaster[]>([])
   const [parties, setParties] = useState<Party[]>([])
   const [commodities, setCommodities] = useState<Commodity[]>([])
@@ -58,20 +56,21 @@ export function RatesPage() {
     try {
       const [r, p, c] = await Promise.all([
         mastersApi.rates.list(),
-        company
-          ? mastersApi.parties.list({ companyId: company.id })
-          : Promise.resolve([] as Party[]),
+        mastersApi.parties.list(),
         mastersApi.commodities.list(),
       ])
       setRows(r)
-      setParties(p.filter((x) => x.is_active))
+      // Show every party in Billing Rate (all companies, active + inactive)
+      setParties(
+        [...p].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
+      )
       setCommodities(c.filter((x) => x.is_active))
     } catch (e) {
       setError(e instanceof ApiClientError ? e.message : 'Load failed')
     } finally {
       setLoading(false)
     }
-  }, [company])
+  }, [])
 
   useEffect(() => {
     load()
@@ -423,7 +422,9 @@ export function RatesPage() {
               <option value="">Select party…</option>
               {parties.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} {p.city ? `(${p.city})` : ''}
+                  {p.name}
+                  {p.city ? ` (${p.city})` : ''}
+                  {!p.is_active ? ' — inactive' : ''}
                 </option>
               ))}
             </select>
