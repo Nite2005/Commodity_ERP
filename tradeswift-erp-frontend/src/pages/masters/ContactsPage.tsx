@@ -48,7 +48,7 @@ export function ContactsPage() {
         mastersApi.parties.list(),
       ])
       setRows(contacts)
-      setParties(p.filter((x) => x.is_active))
+      setParties(p)
     } catch (e) {
       setError(e instanceof ApiClientError ? e.message : 'Load failed')
     } finally {

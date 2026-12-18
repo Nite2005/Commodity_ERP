@@ -52,7 +52,7 @@ export function BillGeneratePage() {
 
   useEffect(() => {
     Promise.all([
-      mastersApi.parties.list({ companyId: company?.id }),
+      mastersApi.parties.list(),
       mastersApi.taxes.list(),
     ]).then(([p, t]) => {
       setParties(p.filter((x) => x.is_active))

@@ -38,7 +38,7 @@ export function BillsPage() {
     if (partyId) params.party_id = partyId
     if (dateFrom) params.date_from = dateFrom
     if (dateTo) params.date_to = dateTo
-    if (company?.id) params.company_id = company.id
+    if (company?.id && !partyId) params.company_id = company.id
     return params
   }, [partyId, dateFrom, dateTo, company?.id])
 
@@ -54,16 +54,19 @@ export function BillsPage() {
       if (params.date_from) listParams.date_from = params.date_from
       if (params.date_to) listParams.date_to = params.date_to
 
-      const partyListParams = company?.id ? { companyId: company.id } : undefined
       const [b, p] = await Promise.all([
         billsApi.list(listParams),
-        mastersApi.parties.list(partyListParams),
+        mastersApi.parties.list(),
       ])
-      const activeParties = p.filter((x) => x.is_active)
-      setParties(activeParties)
+      setParties(p)
 
-      if (company?.id) {
-        const allowed = new Set(activeParties.map((x) => x.id))
+      if (company?.id && !params.party_id) {
+        const companyKey = company.id.replace(/-/g, '')
+        const allowed = new Set(
+          p
+            .filter((x) => x.is_active && (!x.company_id || x.company_id.replace(/-/g, '') === companyKey))
+            .map((x) => x.id),
+        )
         setRows(b.filter((bill) => allowed.has(bill.party_id)))
       } else {
         setRows(b)

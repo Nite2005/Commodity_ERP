@@ -41,23 +41,6 @@ class ContractService:
         return row
 
     @staticmethod
-    def _require_party_for_company(party: Party, company_id: str, label: str) -> None:
-        p_comp = str(party.company_id or "").replace("-", "")
-        c_comp = str(company_id or "").replace("-", "")
-        if p_comp != c_comp:
-            raise HTTPException(
-                status_code=400,
-                detail=f"{label} does not belong to the selected company.",
-            )
-
-    @staticmethod
-    def _validate_parties_for_company(
-        seller: Party, buyer: Party, company_id: str
-    ) -> None:
-        ContractService._require_party_for_company(seller, company_id, "Seller")
-        ContractService._require_party_for_company(buyer, company_id, "Buyer")
-
-    @staticmethod
     def _resolve_contract_no(db: Session, contract_no: str | None) -> str:
         if contract_no:
             no = contract_no.strip()
@@ -85,7 +68,6 @@ class ContractService:
         company = cls._require_active_fk(db, Company, payload.company_id, "Company")
         seller = cls._require_active_party(db, payload.seller_id, "Seller")
         buyer = cls._require_active_party(db, payload.buyer_id, "Buyer")
-        cls._validate_parties_for_company(seller, buyer, str(company.id))
         commodity = cls._require_active_fk(db, Commodity, payload.commodity_id, "Commodity")
         tax = cls._require_active_fk(db, Tax, payload.tax_id, "Tax")
         broker = (
@@ -169,9 +151,8 @@ class ContractService:
             company_id = row.company_id
 
         if company_id:
-            seller = cls._require_active_party(db, seller_id, "Seller")
-            buyer = cls._require_active_party(db, buyer_id, "Buyer")
-            cls._validate_parties_for_company(seller, buyer, company_id)
+            cls._require_active_party(db, seller_id, "Seller")
+            cls._require_active_party(db, buyer_id, "Buyer")
 
         despatch_from = data.get("despatch_from", row.despatch_from)
         despatch_to = data.get("despatch_to", row.despatch_to)

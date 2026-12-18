@@ -39,15 +39,11 @@ export function ContractsPage() {
   const [includeHistorical, setIncludeHistorical] = useState(false)
 
   useEffect(() => {
-    if (!company) {
-      setParties([])
-      return
-    }
     mastersApi.parties
-      .list({ companyId: company.id })
+      .list()
       .then((data) => setParties(data))
       .catch(() => {})
-  }, [company])
+  }, [])
 
   const reportParams = useCallback(() => {
     if (!company) return null

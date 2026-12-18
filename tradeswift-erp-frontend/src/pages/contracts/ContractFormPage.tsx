@@ -80,7 +80,7 @@ export function ContractFormPage() {
       seller_id: '',
       buyer_id: '',
     }))
-    mastersApi.parties.list({ companyId: company.id }).then((p) => {
+    mastersApi.parties.list().then((p) => {
       setParties(p.filter((x) => x.is_active))
     })
   }, [company, isEdit])
@@ -99,9 +99,7 @@ export function ContractFormPage() {
           return
         }
         const companyId = c.company_id ?? ''
-        const partyList = companyId
-          ? await mastersApi.parties.list({ companyId })
-          : await mastersApi.parties.list()
+        const partyList = await mastersApi.parties.list()
         if (cancelled) return
         setParties(partyList.filter((x) => x.is_active))
         setCompanyName(c.company_name ?? '')
