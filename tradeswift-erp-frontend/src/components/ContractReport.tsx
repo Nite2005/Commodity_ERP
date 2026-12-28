@@ -1,5 +1,10 @@
 import type { ContractDetail } from '../types'
 import { formatDateDmy } from '../lib/dates'
+import { formatInr, formatNum } from '../lib/invoice'
+
+function formatQty(value: number | string): string {
+  return Number(value).toLocaleString('en-IN', { maximumFractionDigits: 3 })
+}
 
 interface ContractReportProps {
   contract: ContractDetail
@@ -60,6 +65,20 @@ export function ContractReport({ contract }: ContractReportProps) {
   const companyAddress = contract.company_address || ''
   const companyGstin = contract.company_gstin || ''
   const companyPhone = contract.company_phone || ''
+
+  const qtyLow = formatQty(contract.qty_low)
+  const qtyHigh = formatQty(contract.qty_high)
+  const qty = `${qtyLow === qtyHigh ? qtyLow : `${qtyLow} – ${qtyHigh}`} ${contract.qty_unit}`
+
+  const currency = contract.currency || 'INR'
+  const rateAmount =
+    currency === 'INR' ? formatInr(contract.rate) : `${currency} ${formatNum(contract.rate)}`
+  const rate = `${rateAmount} / ${contract.rate_unit || contract.qty_unit}`
+
+  const deliveryFrom = formatDateDmy(contract.despatch_from)
+  const deliveryTo = formatDateDmy(contract.despatch_to)
+  const deliveryDates =
+    deliveryFrom === deliveryTo ? deliveryFrom : `${deliveryFrom} to ${deliveryTo}`
 
   return (
     <article
@@ -158,6 +177,18 @@ export function ContractReport({ contract }: ContractReportProps) {
             )}
           </section>
         </div>
+
+        <section className="mt-6 border-b border-slate-200 pb-6">
+          <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            Contract Terms
+          </h2>
+          <div className="grid gap-x-6 sm:grid-cols-2">
+            <Field label="Qty" value={qty} />
+            <Field label="Rate" value={rate} />
+            <Field label="Delivery Dates" value={deliveryDates} />
+            <Field label="Payment Terms" value={contract.payment_term_name} />
+          </div>
+        </section>
 
         {contract.notes && (
           <div className="mt-6 border-b border-slate-200 pb-6">
