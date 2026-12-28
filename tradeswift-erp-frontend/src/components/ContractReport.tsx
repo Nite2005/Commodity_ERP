@@ -201,22 +201,8 @@ export function ContractReport({ contract }: ContractReportProps) {
           </div>
         )}
 
-        <footer className="mt-10 border-t border-slate-200 pt-6">
-          <div className="grid gap-8 sm:grid-cols-2">
-            <div>
-              <p className="text-xs text-slate-400">Seller acknowledgement</p>
-              <div className="mt-12 border-t border-slate-300 pt-1 text-xs text-slate-500">
-                Authorised Signatory
-              </div>
-            </div>
-            <div className="sm:text-right">
-              <p className="text-xs text-slate-400">Buyer acknowledgement</p>
-              <div className="mt-12 border-t border-slate-300 pt-1 text-xs text-slate-500 sm:ml-auto sm:w-48">
-                Authorised Signatory
-              </div>
-            </div>
-          </div>
-          <p className="mt-8 text-center text-[10px] text-slate-400">
+        <footer className="mt-6">
+          <p className="text-center text-[10px] text-slate-400">
             Contract note generated for {companyName}
             {companyPhone ? ` · Contact: ${companyPhone}` : ''}
           </p>
